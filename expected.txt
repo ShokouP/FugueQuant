@@ -1,0 +1,14 @@
+L d,a,q,width (6, 2, 169, 1) packet bytes,fields (3, 2)
+M d,a,q,width (3, 5, 135, 1) packet bytes,fields (4, 3)
+H d,a,q,width (2, 16, 257, 2) packet bytes,fields (8, 4)
+input (1, 0, 0, 0, 0, 0) exponent 1 losses (2878931, 1267612, 65281)
+input (3, 1, 1, 0, 0, 0) exponent 2 losses (749063, 1448376, 65281)
+input (0, 2, 0, 1, 0, -2) exponent 2 losses (16777216, 1245518, 65281)
+input (0, 0, 0, 0, 0, 0) exponent 0 losses (0, 0, 0)
+caps (38, 31) choices HLML
+loss 2059862 bytes 38 fields 31
+hex 43593036040006000200010001000200020000004600400000007d1d003c800000000000003c
+decoded 256/257 16/257 0 0 0 0
+decoded 560/169 232/169 96/169 40/169 16/169 8/169
+decoded -8/27 40/27 8/27 116/135 -8/27 -224/135
+decoded 0 0 0 0 0 0
