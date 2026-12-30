@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+message: "Please cite the technical report for this example."
+type: software
+title: "ATG Compression: Minimal Arithmetic Example"
+version: "0.1"
+date-released: 2026-12-28
+repository-code: "https://github.com/ShokouP/ATG-Compression"
+authors:
+  - family-names: Wang
+    given-names: Yian
+    affiliation: Guangzhou University
+preferred-citation:
+  type: report
+  title: "ATG Compression: Cyclic Weight Codes under Byte and Field Budgets"
+  authors:
+    - family-names: Wang
+      given-names: Yian
+      affiliation: Guangzhou University
+  year: 2026
+  version: "0.1"
+  publisher:
+    name: Zenodo
+  doi: "10.5281/zenodo.25708317"
+  url: "https://zenodo.org/records/25708317"

@@ -1,77 +1,103 @@
-# ATG Compression · v0.1
+# FugueQuant
 
-**[Technical report](https://doi.org/10.5281/zenodo.25708317)** · [PDF](https://zenodo.org/records/25708317/files/ATG-Compression-v0.1.pdf) · Yian Wang, Guangzhou University
+[中文](README.zh-CN.md) · [Hands-on guide](docs/TUTORIAL.md) · [Qwen4-35B-A3B](docs/QWEN4.md) · [File format](docs/FORMAT.md) · [Releases](https://github.com/ShokouP/FugueQuant/releases)
 
-How much can a single byte change the best allocation? This example reproduces the four-tile calculation in Section 5 of *ATG Compression: Cyclic Weight Codes under Byte and Field Budgets*. It encodes 24 synthetic integers into a byte stream, reads it back and scores the reconstruction under two separate caps.
+**Give a model a file-size limit in bytes.** FugueQuant (FQ) encodes floating-point weights into structured vector codes and shared gains. The planner accounts for the directory, raw tensors, codes, gains and partial packets before it writes the file. No calibration set, model forward pass or training step is needed to encode weights.
 
-| Byte cap | Field cap | Selected modes | Bytes used | Fields used | Rounded loss ↓ |
-|---:|---:|:---:|---:|---:|---:|
-| 38 | 31 | H L M L | 38 | 31 | 2,059,862 |
-| 37 | 31 | M L M L | 34 | 30 | 3,262,193 |
-| 38 | 30 | M L M L | 34 | 30 | 3,262,193 |
+The portable codec runs on CPU with NumPy. Use the same file with PyTorch, JAX or a compatible ONNX graph. The streaming tools handle Qwen4-35B-A3B text weights and Mistral 5 Nano Preview logical tensors. A component tool covers IndexTTS 2.5.
 
-Reducing either cap by one changes the first tile. The second tile stays at L even though M costs more, because M increases its error.
+## Try it
 
-## Reproduce the example
-
-Use Python 3.10 or later with the standard library. Run these commands from the repository directory. No network, weights or accelerator are needed.
+Install from a tagged checkout with Python 3.10 or later.
 
 ```sh
-python -B demo.py
-python -B check.py
+git clone --branch v0.2 --depth 1 https://github.com/ShokouP/FugueQuant.git
+cd FugueQuant
+python -m pip install .
+python -m fuguequant demo work
+python -m fuguequant pack work/weights.npz work/small.fq --bytes 10000
+python -m fuguequant verify work/small.fq
+python -m fuguequant unpack work/small.fq work/small.npz
 ```
 
-[demo.py](demo.py) prints the source tiles, candidate losses, selected bytes and exact reconstructed fractions. Compare the output with [expected.txt](expected.txt). [check.py](check.py) independently solves the tridiagonal systems over rational numbers and checks the allocation against exhaustive enumeration. With assertions enabled, the final two lines are
+The offline demo creates its own arrays. In this example the next upgrade would overshoot the limit.
 
-```text
-PASS  561 codewords, 12 candidates, 81 layouts, 220 budget pairs
-PASS  zero, ties, insufficient budgets, wrapping, padding, 8 malformed streams, snapshot
+| Budget | Stored bytes | Unused | Next possible size on this path |
+|---:|---:|---:|---:|
+| 10,000 B | **9,786 B** | 214 B | 10,298 B |
+
+```python
+from fuguequant import Reader
+
+with Reader("work/small.fq") as f:
+    print(f.layout.by["layer.out.weight"])       # source dtype, shape, role
+    print(f.read("layer.out.weight", 1018, 16))  # decode just the packets touched
 ```
 
-## What a packet stores
+## Run a real checkpoint
 
-The example format `CY06` flattens a rectangular array of integers in row order, then groups entries into tiles of six. Each dimension must fit in a positive unsigned 16-bit integer. Input magnitudes must be below 32,768. Pad the final tile with zeros and score only original entries.
+These commands download one small quantized file, check its pinned SHA-256 and run a NumPy forward pass on an invented input. No benchmark data or remote Python code is downloaded.
 
-| Mode | Vector dimension | Diagonal | Modulus | IDs × bytes per ID | Packet bytes | Packet fields |
-|:---:|---:|---:|---:|---:|---:|---:|
-| L | 6 | 2 | 169 | 1 × 1 | 3 | 2 |
-| M | 3 | 5 | 135 | 2 × 1 | 4 | 3 |
-| H | 2 | 16 | 257 | 3 × 2 | 8 | 4 |
-
-Each packet ends with one binary16 gain. Each ID and each gain counts as one field. The header contains the four ASCII bytes `CY06` and two unsigned 16-bit dimensions. Next come all one-byte modes (0, 1, 2), then all signed 16-bit exponents. Each header or control byte costs one field. Packets follow in groups L, M, H and in tile order within each group. All multibyte numbers use little endian. The four tiles therefore cost 20 bytes and 20 fields before their packets.
-
-## Work through the first tile
-
-For a tile, let the exponent be the bit length of its largest absolute entry. The zero tile has exponent zero. For each trial gain in 1, 2, 4, divide entries by the gain times two raised to this exponent. In each vector of dimension `d`, use a tridiagonal matrix `A` with diagonal `a`, upper diagonal +1 and lower diagonal −1. Using one-based indices, compute
-
-```text
-c[d+1] = 1, c[d+2] = 0
-c[i] = a c[i+1] + c[i+2]                 for i = d down to 1
-q = c[1], g[i] = c[i+1]
-r[i] = (−1)^(i−1) g[i], u[i] = g[i] g[1]^(−1) mod q
-ID = r · round(Ax) mod q
+```sh
+python -m fuguequant.play cnn cnn.fq --download
+python -m fuguequant.play mlp mlp.fq --download
+python -m fuguequant.play gcn gcn.fq --download
 ```
 
-Here the inverse is modular. Round to the nearest integer with ties to even. Decode coordinate i by centering the residue of `ID × u[i]`, dividing by `q` and restoring the scale.
+| Checkpoint | Stored weights | What to try |
+|---|---:|---|
+| [MNIST CNN](https://huggingface.co/Shokou1/FugueQuant-MNIST-CNN) | 613,987 B | Two convolutions and a dense head |
+| [MNIST MLP](https://huggingface.co/Shokou1/FugueQuant-MNIST-MLP) | 141,401 B | A small fully connected classifier |
+| [Cora GCN](https://huggingface.co/Shokou1/FugueQuant-GCN-Cora) | 51,115 B | Message passing on a three-node graph |
+| [Qwen4-35B-A3B](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant) | 12.70 / 23.81 / 31.72 GB | Text weights including routed experts, phrase tables and MTP. See the [streaming guide](docs/QWEN4.md) before downloading. |
+| [IndexTTS 2.5](https://huggingface.co/Shokou1/IndexTTS-2.5-FugueQuant) | 552.40 MB | Four [speech components](docs/INDEXTTS.md), including a separately licensed vocoder. License acceptance required. |
+| [Mistral 5 Nano Preview](https://huggingface.co/Shokou1/Mistral-5-Nano-Preview-FugueQuant) | 27.81 GB | Text, vision and MTP. [Logical tensor extraction](docs/NANO.md) |
 
-In mode H, the first tile `(1,0,0,0,0,0)` has exponent 1. At gain 1 its first pair becomes `x = (1/2,0)`. Rounding `Ax = (8,−1/2)` gives `(8,0)`. With `q = 257`, `r = (16,−1)` and `u = (1,−16) mod 257`, the ID is 128. The centered residues are 128 and 8, so the reconstructed pair is `(256/257,16/257)`. Both remaining pairs are zero. The packet is `80 00 00 00 00 00 00 3c`. Its relative squared error is `1/257`, which gives a rounded loss of 65,281.
+Availability is shown on each model card. Large archives are being posted one at a time. Each model card links to the upstream weights and their license. [Rebuild a small model from its original checkpoint](docs/TUTORIAL.md#3-rebuild-a-published-model).
 
-## What the check establishes
+## Use your own weights
 
-For each tile and mode, select the gain with the least squared error after decoding. Include a zero packet and favor smaller gains on ties. Round `2^24 × squared error / source energy` to nearest with ties to even, assigning zero loss at zero energy. Sum the four losses.
+```python
+import numpy as np
+import fuguequant as fq
 
-A dynamic program keeps the best prefix for every exact pair of charges. Any suffix adds identical costs and loss to competing prefixes at that pair. Final ties favor fewer bytes, then fewer fields, then earlier modes in L, M, H order. This small solver checks the objective independently of the efficient ordered sweep in the report.
+w = {"proj.weight": np.eye(128, dtype=np.float32)}
+layout = fq.plan(w)
+print(layout.lo, layout.hi)  # (bytes, fields)
+receipt = fq.pack(w, "projection.fq", cap=10_000)
+restored = fq.unpack("projection.fq", expected_sha256=receipt["sha256"])
+print(receipt["bytes"], restored["proj.weight"].shape)
+```
 
-The optimum is over the candidate packets. At fixed gain and unit scale in H, the input `(−1/2,−1/2)` produces ID 137 with squared error `485/514`. ID 136 gives `1/514`. This wraparound example shows why direct rounding need not find the nearest codeword.
+| Input | Install from the checkout | Guide |
+|---|---|---|
+| NumPy arrays or NPZ | `python -m pip install .` | [Control bytes and read slices](docs/TUTORIAL.md#2-choose-a-budget) |
+| safetensors | `python -m pip install ".[safetensors]"` | [File commands](docs/TUTORIAL.md#4-safetensors) |
+| PyTorch | `python -m pip install ".[torch]"` | [State dict and tied weights](docs/TUTORIAL.md#5-pytorch) |
+| JAX | `python -m pip install ".[jax]"` | [Flat named arrays](docs/TUTORIAL.md#6-jax) |
+| ONNX | `python -m pip install ".[onnx]"` | [Embedded initializers](docs/TUTORIAL.md#7-onnx) |
 
-## Scope and attribution
+## How it works
 
-The report uses [OpenAI’s arithmetic tensor geometry](https://github.com/openai/math/blob/2c4c41bc28c6b9ea621a8ca587988cfff55c269c/preprints/Arithmetic-tensor-geometry-December-11-2026/paper.pdf) to bound two alternative decoder interfaces under full-input assumptions in Sections 2–3. The vector encoder here illustrates Section 1. The report discusses its connections to earlier lattice quantization and tridiagonal arithmetic.
+1. **Classify tensors.** Keep small arrays and integer state in their original types. Assign the others a default role or provide an explicit mapping.
+2. **Plan.** The standard path upgrades complete groups of 1,024 positions in a fixed order. The reader reconstructs these choices from a step number. Each upgrade costs 262 or 512 bytes. QM41 also supports a 144-byte level for designated tables.
+3. **Encode.** Transform signed blocks, select modular short-vector indices or closed long-vector paths, then store indices and a shared FP16 gain. The decoder needs only the file and the codec.
+4. **Check.** Inspect exact component costs, verify a trusted digest and decode the archive. A fixed byte cap controls storage. Quality and inference memory depend on the model, runtime and chosen budget.
 
-`CY06` is a teaching format with small moduli, an identity transform and one gain per tile. It cannot read the production U1 format. The check verifies the arithmetic of U1 packet sizes from the published dimensions. Model conversion, the closed-walk implementation, inference and passage-level experiments are outside this minimal release.
+The [standalone Allocation V2 solver](docs/ALLOCATION.md) accepts a table of integer utilities. It is a separate API. The default archive planner uses the deterministic prefix path.
 
-OpenAI Codex and its subagents assisted with implementation, checking and writing. The Zenodo report carries [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). This release includes no separate software license.
+## Reproduce and contribute
 
-## Citation
+```sh
+python -m unittest discover -s tests -v
+```
 
-Wang, Y. (2026). *ATG Compression: Cyclic Weight Codes under Byte and Field Budgets* (Version 0.1). Zenodo. [10.5281/zenodo.25708317](https://doi.org/10.5281/zenodo.25708317).
+The offline suite checks reference codewords, budgets, malformed files, partial reads and small integer allocations. Framework tests run when the extras are installed. See [verification and build instructions](docs/VERIFY.md) for the optional native backend.
+
+If you try FQ on another architecture, [open an issue](https://github.com/ShokouP/FugueQuant/issues/new) with the tensor shapes, command, environment and a small synthetic reproduction. Keep private weights and access keys out of issue reports.
+
+## History and license
+
+FugueQuant continues **ATG-Compression**. The [v0.1 example](legacy/atg-v0.1/README.md), [original release](https://github.com/ShokouP/FugueQuant/releases/tag/v0.1) and [public technical report](https://doi.org/10.5281/zenodo.25708317) remain available. The old example has its own format. For this software, see [CITATION.cff](CITATION.cff).
+
+[Apache-2.0](LICENSE) covers this software and original examples. Separately distributed weights, datasets, publications and third-party dependencies have their own terms.

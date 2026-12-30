@@ -1,0 +1,96 @@
+# FugueQuant（赋格量化）
+
+[English](README.md) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md) · [格式规范](docs/FORMAT.md) · [版本下载](https://github.com/ShokouP/FugueQuant/releases)
+
+**给定字节上限，直接压缩模型权重。** FugueQuant（FQ）先核算文件目录、原样保存的张量、编号、共享增益和末尾不完整的包，再决定每组精度。编码过程不需要校准样本、原模型前向传播或训练。
+
+基础实现只需要 CPU 和 NumPy。PyTorch、JAX 和 ONNX 可以使用同一套编码。Qwen4-35B-A3B 另有分块处理工具。
+
+## 第一次运行
+
+安装 Python 3.10 或更新版本，执行下面的命令。也可以从 [发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2) 下载 wheel 安装。
+
+```sh
+git clone --branch v0.2 --depth 1 https://github.com/ShokouP/FugueQuant.git
+cd FugueQuant
+python -m pip install .
+python -m fuguequant demo work
+python -m fuguequant pack work/weights.npz work/small.fq --bytes 10000
+python -m fuguequant verify work/small.fq
+python -m fuguequant unpack work/small.fq work/small.npz
+```
+
+示例在本地生成输入。给出 10,000 字节上限后，文件长 **9,786 字节**，还剩 214 字节。再升一级需要 10,298 字节，因此停在当前档。换一个上限即可观察文件长度如何变化。
+
+```python
+from fuguequant import Reader
+
+with Reader("work/small.fq") as f:
+    print(f.layout.by["layer.out.weight"])       # 原始类型、形状、默认档位
+    print(f.read("layer.out.weight", 1018, 16))  # 跨边界取 16 个数
+```
+
+## 直接试用公开模型
+
+下列命令各自只下载一个 FQ 文件。程序校验完整 SHA-256，再用本地自制样例做一次 NumPy 推理。不会下载评测集，也不会执行远程模型代码。
+
+```sh
+python -m fuguequant.play cnn cnn.fq --download
+python -m fuguequant.play mlp mlp.fq --download
+python -m fuguequant.play gcn gcn.fq --download
+```
+
+| Hugging Face 模型 | 权重文件 | 适用场景 |
+|---|---:|---|
+| [MNIST CNN](https://huggingface.co/Shokou1/FugueQuant-MNIST-CNN) | 613,987 B | 两层卷积和全连接分类头 |
+| [MNIST MLP](https://huggingface.co/Shokou1/FugueQuant-MNIST-MLP) | 141,401 B | 全连接分类器 |
+| [Cora GCN](https://huggingface.co/Shokou1/FugueQuant-GCN-Cora) | 51,115 B | 在自制三节点图上做图卷积 |
+| [Qwen4-35B-A3B](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant) | 12.70 / 23.81 / 31.72 GB | 文字主干、路由专家、词组表和 MTP。下载前请读[空间与还原说明](docs/QWEN4.zh-CN.md) |
+| [IndexTTS 2.5](https://huggingface.co/Shokou1/IndexTTS-2.5-FugueQuant) | 552.40 MB | [四个语音组件](docs/INDEXTTS.md#中文说明)，声码器另有许可，下载前需同意条款 |
+| [Mistral 5 Nano Preview](https://huggingface.co/Shokou1/Mistral-5-Nano-Preview-FugueQuant) | 27.81 GB | 文字、视觉和 MTP，支持[逻辑张量提取](docs/NANO.md#中文说明) |
+
+大文件逐个上传，当前可下载文件以各模型页为准。
+
+## 压自己的模型
+
+```python
+import numpy as np
+import fuguequant as fq
+
+weights = {"proj.weight": np.eye(128, dtype=np.float32)}
+layout = fq.plan(weights)
+print(layout.lo, layout.hi)
+receipt = fq.pack(weights, "projection.fq", cap=10_000)
+restored = fq.unpack("projection.fq", expected_sha256=receipt["sha256"])
+print(receipt["bytes"], restored["proj.weight"].shape)
+```
+
+| 输入 | 在源码目录安装 | 用法 |
+|---|---|---|
+| NumPy、NPZ | `python -m pip install .` | 选预算、压缩、局部读回 |
+| 单份 safetensors | `python -m pip install ".[safetensors]"` | 文件往返 |
+| PyTorch | `python -m pip install ".[torch]"` | 加载参数字典、处理共享权重 |
+| JAX | `python -m pip install ".[jax]"` | 扁平键名与数组映射 |
+| ONNX | `python -m pip install ".[onnx]"` | 替换图中内嵌的浮点初始值 |
+
+可直接跟着[中文教程](docs/TUTORIAL.zh-CN.md)复造模型、检查预算和运行推理。
+
+## 编码与验证
+
+- 标准路径按每 1,024 个位置分组，逐级从 258 B 升至 520 B、1,032 B。QM41 还为指定的表提供 144 B 档。读码器用目录和步号恢复每组的精度和位置。
+- 短向量用模编号，长向量沿闭合路径取值。共享 FP16 增益和编号一同写入。文件上限只约束持久化体积，实际推理显存和质量取决于模型、精度和运行方式。
+- [Allocation V2 通用整数求解器](docs/ALLOCATION.md)接受外部给定的整数收益表，单独调用。普通 `pack` 仍使用确定性的升档路径。
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+测试覆盖码字、预算、边界读取、异常文件和小规模穷举对照。框架测试需安装相应依赖。可选的 CPU 原生加速版见[编译核验指南](docs/VERIFY.md)。
+
+遇到新的模型结构，欢迎[提交可复现问题](https://github.com/ShokouP/FugueQuant/issues/new)。请提供输入形状、最小自制样例、命令和环境版本。不要上传私有权重或访问凭证。
+
+## 沿革与许可
+
+本仓库由 ATG-Compression 更名而来。保留 [v0.1 示例](legacy/atg-v0.1/README.md)、[历史版本](https://github.com/ShokouP/FugueQuant/releases/tag/v0.1)及[原技术报告](https://doi.org/10.5281/zenodo.25708317)。旧示例使用独立格式。软件引用见 [CITATION.cff](CITATION.cff)。
+
+本仓库软件与自制示例采用 [Apache-2.0](LICENSE)。模型、数据、出版物和第三方依赖按各自许可使用。

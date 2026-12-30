@@ -1,0 +1,41 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "fuguequant"
+version = "0.2.0"
+description = "Calibration-free structured weight coding with a hard file-size cap"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "Yian Wang"}]
+dependencies = ["numpy>=1.26,<3"]
+keywords = ["compression","quantization","inference","cpu","weights"]
+
+[project.urls]
+Source = "https://github.com/ShokouP/FugueQuant"
+Tutorial = "https://github.com/ShokouP/FugueQuant/blob/main/docs/TUTORIAL.md"
+Issues = "https://github.com/ShokouP/FugueQuant/issues"
+
+[project.optional-dependencies]
+safetensors = ["safetensors>=0.5", "ml_dtypes>=0.5"]
+torch = ["torch>=2.4"]
+jax = ["jax>=0.4.34"]
+onnx = ["onnx>=1.17", "onnxruntime>=1.20", "ml_dtypes>=0.5"]
+
+[project.scripts]
+fq = "fuguequant.__main__:main"
+fq-qwen4 = "fuguequant.qwen4:main"
+
+[tool.setuptools]
+packages = ["fuguequant","fuguequant.allocation"]
+
+[tool.setuptools.package-data]
+fuguequant = ["*.json", "csrc/*.c"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+exclude = ["legacy"]
