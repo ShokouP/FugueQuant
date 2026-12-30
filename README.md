@@ -2,11 +2,11 @@
 
 [中文](README.zh-CN.md) · [Hands-on guide](docs/TUTORIAL.md) · [Qwen4-35B-A3B](docs/QWEN4.md) · [File format](docs/FORMAT.md) · [Releases](https://github.com/ShokouP/FugueQuant/releases)
 
-[![FugueQuant · Qwen4-35B-A3B · 12.70 GB of text weights](docs/assets/qwen4-12-70.webp)](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant)
+[![FugueQuant · Qwen4-35B-A3B · 12.70 GB of text weights](docs/assets/qwen4-12-70.webp)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
 
-<p align="center"><strong><a href="https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb">Try 258 bytes in Colab</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">Download 12.70 GB</a> &nbsp; · &nbsp; <a href="docs/QWEN4.md">Read one tensor</a></strong></p>
+<p align="center"><strong><a href="https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4">Try it in your browser</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">Download 12.70 GB</a> &nbsp; · &nbsp; <a href="docs/QWEN4.md">Read one tensor</a></strong></p>
 
-**Start with one expert.** The [CPU preview](examples/qwen4_preview.py) reads just 258 bytes of model data from the Qwen4 archive. Decode 1,024 weights and see the first two rows of an expert projection. No GPU or full checkpoint needed.
+**Start with one expert.** Tap the heatmap to inspect 1,024 weights from the first two rows of a Qwen4 projection. The [browser demo](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4) runs locally. Reproduce it in [Colab](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) or with the [Python example](examples/qwen4_preview.py). Both request just 258 bytes of model data and run on CPU.
 
 **Give a model a file-size limit in bytes.** FugueQuant (FQ) encodes floating-point weights into structured vector codes and shared gains. The planner accounts for the directory, raw tensors, codes, gains and partial packets before it writes the file. No calibration set, model forward pass or training step is needed to encode weights.
 
@@ -59,7 +59,7 @@ python -m fuguequant.play gcn gcn.fq --download
 | [IndexTTS 2.5](https://huggingface.co/Shokou1/IndexTTS-2.5-FugueQuant) | 552.40 MB | Four [speech components](docs/INDEXTTS.md), including a separately licensed vocoder. License acceptance required. |
 | [Mistral 5 Nano Preview](https://huggingface.co/Shokou1/Mistral-5-Nano-Preview-FugueQuant) | 27.81 GB | Text, vision and MTP. [Logical tensor extraction](docs/NANO.md) |
 
-Check the model cards for available files, upstream weights and license terms. [Rebuild a small model from its original checkpoint](docs/TUTORIAL.md#3-rebuild-a-published-model).
+Browse the [Hugging Face collection](https://huggingface.co/collections/Shokou1/fuguequant-qwen4-35b-a3b-in-1270-gb-6b34c06bfe084ddc03f72cd3) for available files, upstream weights and license terms. [Rebuild a small model from its original checkpoint](docs/TUTORIAL.md#3-rebuild-a-published-model).
 
 ## Use your own weights
 

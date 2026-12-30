@@ -2,11 +2,11 @@
 
 [English](README.md) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md) · [格式规范](docs/FORMAT.md) · [版本下载](https://github.com/ShokouP/FugueQuant/releases)
 
-[![FugueQuant · Qwen4-35B-A3B · 12.70 GB 文字侧权重](docs/assets/qwen4-12-70.webp)](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant)
+[![FugueQuant · Qwen4-35B-A3B · 12.70 GB 文字侧权重](docs/assets/qwen4-12-70.webp)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
 
-<p align="center"><strong><a href="https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb">用 258 字节体验解码</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">下载 12.70 GB 权重</a> &nbsp; · &nbsp; <a href="docs/QWEN4.zh-CN.md">按需读取张量</a></strong></p>
+<p align="center"><strong><a href="https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4">浏览器里看 1,024 个权重</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">下载 12.70 GB 权重</a> &nbsp; · &nbsp; <a href="docs/QWEN4.zh-CN.md">按需读取张量</a></strong></p>
 
-**先看一个专家的前两行。** [CPU 示例](examples/qwen4_preview.py)从 Qwen4 权重包中只取 258 字节的模型数据，解码 1,024 个权重。打开上面的 Colab 笔记本就能看到这两行权重的热力图，无需显卡或整包下载。
+**先看一个专家的前两行。** 打开[双语体验页](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)，点选热力图，就能查看 Qwen4 的 1,024 个权重、对应编号和共享增益。想自己复现，可以运行 [Colab 笔记本](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb)或 [Python 脚本](examples/qwen4_preview.py)。两者都只请求 258 字节的模型数据，无需显卡。
 
 **给定字节上限，直接压缩模型权重。** FugueQuant（FQ）先核算文件目录、原样保存的张量、编号、共享增益和末尾不完整的包，再决定每组精度。编码过程不需要校准样本、原模型前向传播或训练。
 
@@ -55,7 +55,7 @@ python -m fuguequant.play gcn gcn.fq --download
 | [IndexTTS 2.5](https://huggingface.co/Shokou1/IndexTTS-2.5-FugueQuant) | 552.40 MB | [四个语音组件](docs/INDEXTTS.md#中文说明)，声码器另有许可，下载前需同意条款 |
 | [Mistral 5 Nano Preview](https://huggingface.co/Shokou1/Mistral-5-Nano-Preview-FugueQuant) | 27.81 GB | 文字、视觉和 MTP，支持[逻辑张量提取](docs/NANO.md#中文说明) |
 
-各档文件、上游权重和适用许可见对应的模型页。
+[浏览 Hugging Face 合集](https://huggingface.co/collections/Shokou1/fuguequant-qwen4-35b-a3b-in-1270-gb-6b34c06bfe084ddc03f72cd3)。各档文件、上游权重和适用许可见对应的模型页。
 
 ## 压自己的模型
 

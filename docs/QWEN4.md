@@ -4,11 +4,11 @@
 
 ## Try 258 bytes first
 
-[Open the notebook in Colab](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) · [View the Python example](../examples/qwen4_preview.py) · [Download the 12.70 GB archive](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true)
+**[Explore the weights in your browser](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)** · [Open in Colab](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) · [View the Python example](../examples/qwen4_preview.py) · [Download the 12.70 GB archive](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true)
 
 The first two rows of expert 0 in layer 0 fit in a single group. FugueQuant stores 16 codes of 16 bytes each and a 2-byte gain. **258 bytes of model data reconstruct 1,024 weights.** The colors below show the signed values. Each 512-element row wraps into eight lines of 64.
 
-[![Two decoded rows of Qwen4 layer 0, expert 0. Cyan indicates negative values and gold positive values.](assets/qwen4-expert.png)](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb)
+[![Two decoded rows of Qwen4 layer 0, expert 0. Cyan indicates negative values and gold positive values.](assets/qwen4-expert.png)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
 
 For a local CPU preview, install the [v0.2 wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2) and save [qwen4_preview.py](https://raw.githubusercontent.com/ShokouP/FugueQuant/main/examples/qwen4_preview.py). Then run one command.
 
