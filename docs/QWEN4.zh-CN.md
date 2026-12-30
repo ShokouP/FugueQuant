@@ -2,6 +2,22 @@
 
 [English](QWEN4.md) · [HF 权重](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant) · [中文入门](TUTORIAL.zh-CN.md) · [返回项目](../README.zh-CN.md)
 
+## 用 258 字节先看一组权重
+
+[在 Colab 打开示例](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) · [查看 Python 脚本](../examples/qwen4_preview.py) · [直接下载 12.70 GB 权重](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true) · [中文海报](assets/qwen4-poster-zh.webp)
+
+看第 0 层第 0 个专家的下投影。前两行各有 512 个值，刚好组成一组。16 个编号各占 16 字节，再加 2 字节的共享增益，**用 258 字节的模型数据就能重建 1,024 个权重**。下图的两块色带分别对应这两行，每行折成 8 × 64。青色为负，金色为正。
+
+[![Qwen4 第 0 层第 0 个专家的前两行重建权重，两行使用相同色标](assets/qwen4-expert.png)](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb)
+
+在本地安装 [v0.2 的 wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2)，保存 [qwen4_preview.py](https://raw.githubusercontent.com/ShokouP/FugueQuant/main/examples/qwen4_preview.py)，运行下面的命令即可用 CPU 体验。
+
+```sh
+python qwen4_preview.py
+```
+
+脚本向[固定版本](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/tree/ba99582d20da530502116fa275285b6fdfcdcc92)请求第 538,226,944 至 538,227,201 字节（从 0 开始，两端都计），核对范围和单包 SHA-256 后解码。如果服务器忽略分段请求，脚本会在读取响应体前停止。软件包与网络协议开销另计。已经下载整包时，命令末尾加 `--local qwen4-35b-a3b-12.70GB.fq` 可离线读取。
+
 ## 选一档下载
 
 三档都是独立文件，覆盖同一套文字侧权重，**只需下载一档**。下面按十进制 GB 标记，当前可下载的文件以 HF 模型卡为准。

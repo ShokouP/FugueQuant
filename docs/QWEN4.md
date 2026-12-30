@@ -2,6 +2,22 @@
 
 [中文指南](QWEN4.zh-CN.md) · [HF weights](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant) · [CPU build](VERIFY.md) · [Back to FQ](../README.md)
 
+## Try 258 bytes first
+
+[Open the notebook in Colab](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) · [View the Python example](../examples/qwen4_preview.py) · [Download the 12.70 GB archive](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true)
+
+The first two rows of expert 0 in layer 0 fit in a single group. FugueQuant stores 16 codes of 16 bytes each and a 2-byte gain. **258 bytes of model data reconstruct 1,024 weights.** The colors below show the signed values. Each 512-element row wraps into eight lines of 64.
+
+[![Two decoded rows of Qwen4 layer 0, expert 0. Cyan indicates negative values and gold positive values.](assets/qwen4-expert.png)](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb)
+
+For a local CPU preview, install the [v0.2 wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2) and save [qwen4_preview.py](https://raw.githubusercontent.com/ShokouP/FugueQuant/main/examples/qwen4_preview.py). Then run one command.
+
+```sh
+python qwen4_preview.py
+```
+
+The example requests bytes 538,226,944–538,227,201 from a [pinned release](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/tree/ba99582d20da530502116fa275285b6fdfcdcc92). It checks the range and packet SHA-256 before decoding. If the server ignores the range request, the example stops before reading the response body. Software downloads and request overhead are separate. If you already have the file, append `--local qwen4-35b-a3b-12.70GB.fq` to work offline.
+
 ## Choose one file
 
 All three alternatives cover the same text-side weights. Download only the file you want. The size is the stored weight file in decimal GB. The links on the model card indicate which uploads are available.
