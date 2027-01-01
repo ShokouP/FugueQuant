@@ -11,11 +11,14 @@ from .sdk import compress, decompress, plan
 from .verify import inspect, verify
 
 
-def _network(parser, *, checkpoint=False):
+def _network(parser, *, checkpoint=False, archive=True):
     parser.add_argument("--revision", default="main", help="Hub branch, tag or full commit SHA")
     parser.add_argument("--timeout", type=float, default=30, help="HTTP timeout in seconds")
     if checkpoint:
         parser.add_argument("--subfolder", default="", help="Hub folder containing the checkpoint")
+    if archive:
+        parser.add_argument("--s3-region", default="us-east-1", help="public S3 bucket region")
+        parser.add_argument("--s3-version-id", help="pin a specific S3 object version")
 
 
 def _limits(parser):
@@ -36,13 +39,15 @@ def add_commands(sub):
     p.add_argument("input", help="local path, owner/repo, or hf://owner/repo")
     p.add_argument("-o", "--output", required=True, type=Path, help="new .fq file")
     _limits(p)
-    _network(p, checkpoint=True)
+    _network(p, checkpoint=True, archive=False)
     p.add_argument("--header-sha256", help="require the planned header digest before encoding")
     p.add_argument("--library", type=Path, help="explicit trusted CPU library")
     p = sub.add_parser("decompress", help="restore to safetensors, a sharded folder, NPZ or NPY")
-    p.add_argument("input", help=".fq path, HTTPS or hf://owner/repo/file.fq")
+    p.add_argument("input", help=".fq path, HTTPS, s3://bucket/key or hf://owner/repo/file.fq")
     p.add_argument("-o", "--output", required=True, type=Path, help="new file or directory")
     p.add_argument("--max-shard-size", help="safetensors shard payload target, e.g. 1GiB")
+    p.add_argument("--graph", type=Path, help="local ONNX graph template for .onnx output")
+    p.add_argument("--external-data", action="store_true", help="write an ONNX data sidecar")
     p.add_argument("--sha256", help="trusted digest of the complete FQ archive")
     _network(p)
     for name, desc in (
@@ -68,13 +73,22 @@ def _distinct(pairs):
 def run(args, bpw_cap):
     action = args.action
     opts = {"revision": args.revision, "timeout": args.timeout}
+    if action != "compress":
+        opts.update(s3_region=args.s3_region, s3_version_id=args.s3_version_id)
     if action in ("inspect", "verify", "decompress"):
         opts.update(expected_sha256=args.sha256)
         if action == "inspect":
             return inspect(args.input, verbose=args.verbose, **opts)
         if action == "verify":
             return verify(args.input, **opts)
-        return decompress(args.input, args.output, max_shard_size=args.max_shard_size, **opts)
+        return decompress(
+            args.input,
+            args.output,
+            max_shard_size=args.max_shard_size,
+            graph=args.graph,
+            external_data=args.external_data,
+            **opts,
+        )
 
     roles = None
     if args.roles is not None:

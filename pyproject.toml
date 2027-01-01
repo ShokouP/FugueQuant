@@ -22,11 +22,14 @@ Issues = "https://github.com/ShokouP/FugueQuant/issues"
 [project.optional-dependencies]
 safetensors = ["safetensors>=0.5", "ml_dtypes>=0.5"]
 torch = ["torch>=2.4"]
+transformers = ["torch>=2.4", "transformers>=4.46,<6"]
+lm-eval = ["torch>=2.4", "transformers>=4.46,<6", "lm-eval[hf]>=0.4.13,<0.5", "accelerate>=0.26"]
 jax = ["jax>=0.4.34"]
 onnx = ["onnx>=1.17", "onnxruntime>=1.20", "ml_dtypes>=0.5"]
 
 [project.scripts]
 fq = "fuguequant.__main__:main"
+fq-lm-eval = "fuguequant.lm_eval:main"
 fq-qwen4 = "fuguequant.qwen4:main"
 
 [tool.setuptools]

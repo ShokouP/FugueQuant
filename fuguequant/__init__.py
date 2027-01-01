@@ -17,6 +17,7 @@ from .numpy import decode, encode
 from .planner import Plan, parse_size
 from .sdk import SourcePlan, compress, decompress, plan, plan_specs
 from .torch import load_into, load_state_dict
+from .transformers import from_pretrained
 from .verify import inspect, verify
 
 __version__ = "0.2.0+sdk0.1"
@@ -36,6 +37,7 @@ __all__ = [
     "dumps",
     "encode",
     "encode_group",
+    "from_pretrained",
     "inspect",
     "load_into",
     "load_state_dict",

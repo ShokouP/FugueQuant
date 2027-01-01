@@ -16,6 +16,7 @@ from .core import source_bytes, write_file
 from .hub import _HUB, HubSource
 from .layout import Layout, need
 from .numpy import ArraySource, SignalSource
+from .onnx import OnnxSource
 from .planner import Plan, parse_size
 from .safetensors import SafeSource
 
@@ -136,6 +137,9 @@ def _source(obj, *, revision="main", subfolder="", endpoint=_HUB, timeout=30):
         if path.is_dir() or path.suffix.lower() in (".safetensors", ".json"):
             with SafeSource(path) as src:
                 yield src
+        elif path.suffix.lower() == ".onnx":
+            with OnnxSource(path) as src:
+                yield src
         elif path.suffix.lower() == ".npy":
             array = np.load(path, mmap_mode="r", allow_pickle=False)
             need(isinstance(array, np.memmap), "expected a memory-mappable NPY file")
@@ -151,9 +155,12 @@ def _source(obj, *, revision="main", subfolder="", endpoint=_HUB, timeout=30):
         yield SignalSource(obj)
     elif isinstance(obj, Mapping) and all(isinstance(v, np.ndarray) for v in obj.values()):
         yield ArraySource(obj)
-    elif isinstance(obj, (HubSource, SafeSource)):
+    elif isinstance(obj, (HubSource, SafeSource, OnnxSource)):
         # The caller retains ownership when reusing one open snapshot.
         yield obj
+    elif "onnx" in sys.modules and isinstance(obj, sys.modules["onnx"].ModelProto):
+        with OnnxSource(obj) as src:
+            yield src
     else:
         torch = sys.modules.get("torch")
         need(
@@ -184,12 +191,20 @@ def plan(
     subfolder="",
     endpoint=_HUB,
     timeout=30,
+    s3_client=None,
+    s3_version_id=None,
+    s3_region="us-east-1",
 ):
     """Choose the longest feasible path prefix. Inspect .feasible before packing.
 
     For compatibility fq.plan(numpy_mapping) still returns the v0.2 Layout.
     Use budget=None explicitly to request the anchor as a queryable Plan.
     """
+    s3 = isinstance(state, str) and state.startswith("s3://")
+    need(
+        s3 or (s3_client is None and s3_version_id is None and s3_region == "us-east-1"),
+        "S3 options require an s3:// archive",
+    )
     if (
         budget is _UNSET
         and field_cap is None
@@ -202,7 +217,8 @@ def plan(
         return array_layout(state, roles=roles, profile=profile)
     limit = _limits(None if budget is _UNSET else budget, field_cap)
     if (
-        isinstance(state, (Layout, Reader))
+        s3
+        or isinstance(state, (Layout, Reader))
         or isinstance(state, (str, os.PathLike))
         and (str(state).lower().endswith(".fq") or str(state).startswith(("https://", "http://")))
     ):
@@ -216,7 +232,16 @@ def plan(
             return ArchivePlan(state, budget=limit, field_cap=field_cap)
         from .io import open as open_archive
 
-        with open_archive(state, revision=revision, endpoint=endpoint, timeout=timeout) as reader:
+        need(not subfolder, "subfolder requires a Hub checkpoint")
+        with open_archive(
+            state,
+            revision=revision,
+            endpoint=endpoint,
+            timeout=timeout,
+            s3_client=s3_client,
+            s3_version_id=s3_version_id,
+            s3_region=s3_region,
+        ) as reader:
             return plan(reader, budget=limit, field_cap=field_cap)
     with _source(
         state, revision=revision, subfolder=subfolder, endpoint=endpoint, timeout=timeout
@@ -269,13 +294,20 @@ def compress(
         return result
 
 
-def decompress(source, output, *, max_shard_size=None, **kwargs):
-    """Restore a new .safetensors, sharded folder, .npz or single-array .npy."""
+def decompress(source, output, *, max_shard_size=None, graph=None, external_data=False, **kwargs):
+    """Restore a new .safetensors, sharded folder, .npz, .npy or ONNX graph."""
     from .io import open as open_archive
     from .safetensors import export
 
     path = Path(output)
     suffix = path.suffix.lower()
+    if suffix == ".onnx":
+        from .onnx import restore
+
+        need(graph is not None, "ONNX output needs a trusted graph template")
+        need(max_shard_size is None, "shard size is for safetensors directories")
+        return restore(graph, source, path, external_data=external_data, **kwargs)
+    need(graph is None and external_data is False, "graph and external_data need ONNX output")
     if suffix in (".npz", ".npy"):
         need(max_shard_size is None, "shard size is for safetensors directories")
     if path.exists() or path.is_symlink():

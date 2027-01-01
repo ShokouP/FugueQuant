@@ -37,8 +37,16 @@ class ArchiveReader(Reader):
         timeout=30,
         expected_sha256=None,
         backend=None,
+        s3_client=None,
+        s3_version_id=None,
+        s3_region="us-east-1",
     ):
         self.commit = None
+        s3 = isinstance(source, str) and source.startswith("s3://")
+        need(
+            s3 or (s3_client is None and s3_version_id is None and s3_region == "us-east-1"),
+            "S3 options require an s3:// archive",
+        )
         if expected_sha256 is not None:
             expected_sha256 = _digest(expected_sha256)
         if isinstance(source, str) and source.startswith("hf://"):
@@ -49,10 +57,23 @@ class ArchiveReader(Reader):
             )
         else:
             need(revision == "main" and endpoint == _HUB, "revision and endpoint need hf://")
-        if isinstance(source, str) and source.startswith(("https://", "http://")):
+        if s3 or (isinstance(source, str) and source.startswith(("https://", "http://"))):
             self._backend = backend or _codec
             self._lock = RLock()
-            self._file = HTTPRangeReader(source, timeout=timeout, probe_size=16, commit=self.commit)
+            if s3:
+                from .s3 import S3RangeReader
+
+                self._file = S3RangeReader(
+                    source,
+                    client=s3_client,
+                    version_id=s3_version_id,
+                    region=s3_region,
+                    timeout=timeout,
+                )
+            else:
+                self._file = HTTPRangeReader(
+                    source, timeout=timeout, probe_size=16, commit=self.commit
+                )
             try:
                 self._parse()
                 if expected_sha256 is not None:
@@ -63,7 +84,7 @@ class ArchiveReader(Reader):
         else:
             need(
                 not isinstance(source, str) or "://" not in source,
-                "use a local archive, HTTPS Range URL or hf://owner/repo/file.fq",
+                "use a local archive, HTTPS, s3://bucket/key or hf://owner/repo/file.fq",
             )
             super().__init__(source, expected_sha256=expected_sha256, backend=backend)
 
@@ -71,6 +92,11 @@ class ArchiveReader(Reader):
     def http(self):
         """Successful object range body bytes and request count, excluding Hub discovery."""
         return getattr(self._file, "stats", None)
+
+    @property
+    def s3_version_id(self):
+        """The S3 object version, when pinned or returned by the supplied client."""
+        return getattr(self._file, "version_id", None)
 
     @cached_property
     def plan(self):
@@ -146,7 +172,7 @@ class ArchiveReader(Reader):
 
 
 def open(source, **kwargs):
-    """Open local .fq, bytes, an HTTPS URL or hf://owner/repo/name.fq.
+    """Open local .fq, bytes, an HTTPS URL, s3://bucket/key or hf://owner/repo/name.fq.
 
     An optional expected_sha256 hashes the ENTIRE archive before returning.
     Use read_group(..., expected_sha256=...) for a trusted partial check.
