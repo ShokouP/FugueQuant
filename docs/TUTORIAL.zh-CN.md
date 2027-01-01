@@ -7,14 +7,14 @@
 建议使用 Python 3.10 或更新版本。在一个新目录中运行下列命令。若本机命令名是 `python3`，将下文的 `python` 一并替换。
 
 ```sh
-git clone --branch v0.2 --depth 1 https://github.com/ShokouP/FugueQuant.git
+git clone --branch v0.3.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
 cd FugueQuant
 python -m pip install .
 python -m fuguequant --version
 python -m fuguequant demo work
 ```
 
-也可以在[发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2)下载 wheel。安装后，`demo` 会生成三个文件。
+也可以在[发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0)下载 wheel。安装后，`demo` 会生成三个文件。
 
 | 文件 | 内容 |
 |---|---|

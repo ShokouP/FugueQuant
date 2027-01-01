@@ -4,13 +4,13 @@
 
 ## 用 258 字节先看一组权重
 
-**[直接在浏览器里点选权重](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)** · [在 Colab 打开示例](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) · [查看 Python 脚本](../examples/qwen4_preview.py) · [直接下载 12.70 GB 权重](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true) · [中文海报](assets/qwen4-poster-zh.webp)
+**[直接在浏览器里点选权重](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)** · [在 Colab 打开示例](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/v0.3.0/examples/qwen4_preview.ipynb) · [查看 Python 脚本](../examples/qwen4_preview.py) · [直接下载 12.70 GB 权重](https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true) · [中文海报](assets/qwen4-poster-zh.webp)
 
 看第 0 层第 0 个专家的下投影。前两行各有 512 个值，刚好组成一组。16 个编号各占 16 字节，再加 2 字节的共享增益，**用 258 字节的模型数据就能重建 1,024 个权重**。下图的两块色带分别对应这两行，每行折成 8 × 64。青色为负，金色为正。
 
 [![Qwen4 第 0 层第 0 个专家的前两行重建权重，两行使用相同色标](assets/qwen4-expert.png)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
 
-在本地安装 [v0.2 的 wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2)，保存 [qwen4_preview.py](https://raw.githubusercontent.com/ShokouP/FugueQuant/main/examples/qwen4_preview.py)，运行下面的命令即可用 CPU 体验。
+在本地安装 [v0.3.0 的 wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0)，保存 [qwen4_preview.py](https://raw.githubusercontent.com/ShokouP/FugueQuant/v0.3.0/examples/qwen4_preview.py)，运行下面的命令即可用 CPU 体验。
 
 ```sh
 python qwen4_preview.py

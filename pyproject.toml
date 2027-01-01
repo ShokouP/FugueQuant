@@ -4,33 +4,40 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fuguequant"
-version = "0.3.0.dev1"
-description = "Calibration-free structured weight coding with a hard file-size cap"
+version = "0.3.0"
+description = "Byte-budgeted weight coding, compressed matrix products and scientific field archives"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{name = "Yian Wang"}]
 dependencies = ["numpy>=1.26,<3"]
-keywords = ["compression","quantization","inference","cpu","weights"]
+keywords = ["compression","quantization","inference","cpu","weights","scientific-data"]
 
 [project.urls]
-Source = "https://github.com/ShokouP/FugueQuant"
-Tutorial = "https://github.com/ShokouP/FugueQuant/blob/main/docs/TUTORIAL.md"
+Source = "https://github.com/ShokouP/FugueQuant/tree/v0.3.0"
+Tutorial = "https://github.com/ShokouP/FugueQuant/blob/v0.3.0/docs/TUTORIAL.md"
 Issues = "https://github.com/ShokouP/FugueQuant/issues"
 
 [project.optional-dependencies]
 safetensors = ["safetensors>=0.5", "ml_dtypes>=0.5"]
 torch = ["torch>=2.4"]
+transformers = ["torch>=2.4", "transformers>=4.46,<6"]
+lm-eval = ["torch>=2.4", "transformers>=4.46,<6", "lm-eval[hf]>=0.4.13,<0.5", "accelerate>=0.26"]
 jax = ["jax>=0.4.34"]
 onnx = ["onnx>=1.17", "onnxruntime>=1.20", "ml_dtypes>=0.5"]
+science = ["h5py>=3.12", "zarr>=3.1,<4", "astropy>=7", "xarray>=2025.12", "h5netcdf>=1.5", "scipy>=1.13", "Pillow>=10", "tifffile>=2025.5.10"]
 
 [project.scripts]
 fq = "fuguequant.__main__:main"
+fq-lm-eval = "fuguequant.lm_eval:main"
 fq-qwen4 = "fuguequant.qwen4:main"
 
+[project.entry-points."vllm.general_plugins"]
+fuguequant = "fuguequant.vllm:plugin"
+
 [tool.setuptools]
-packages = ["fuguequant", "fuguequant.allocation", "fuguequant.csrc"]
+packages = ["fuguequant", "fuguequant.allocation", "fuguequant.csrc", "fqsci"]
 
 [tool.setuptools.package-data]
 fuguequant = ["*.json", "csrc/*.c"]

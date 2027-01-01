@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import FieldReader, Reader, __version__, pack, pack_field, physics, plan, plan_field, unpack
+from . import FieldReader, Reader, __version__, cli, pack, pack_field, physics, plan_field, unpack
 from .adapters import load_arrays, save_npz, to_onnx
 
 
@@ -52,7 +52,9 @@ def _parser():
         ("pack", "compress a weight file"),
     ]:
         p = sub.add_parser(command, help=help_text)
-        p.add_argument("input", type=Path, help="local .npz, .safetensors or .onnx")
+        p.add_argument(
+            "input", type=Path if command == "pack" else str, help="checkpoint, array or model"
+        )
         if command == "pack":
             p.add_argument("output", type=Path, help="new .fq file")
             _search(p)
@@ -64,13 +66,17 @@ def _parser():
         p.add_argument("--fields", type=int, help="optional second limit on the number of fields")
         p.add_argument("--profile", choices=["standard", "qm41"], default="standard")
         p.add_argument("--roles", type=Path, help="JSON object of explicit tensor roles")
+        if command == "plan":
+            cli.extend_plan(p, limit)
     for cmd, help_text in [
         ("inspect", "check the directory and show costs"),
         ("verify", "read and decode every packet"),
         ("unpack", "restore weights to NPZ, safetensors or a supplied ONNX graph"),
     ]:
         p = sub.add_parser(cmd, help=help_text)
-        p.add_argument("input", type=Path)
+        p.add_argument("input", type=Path if cmd == "unpack" else str)
+        if cmd != "unpack":
+            cli._network(p)
         p.add_argument("--sha256", help="trusted SHA-256 of the entire archive")
         if cmd != "inspect":
             _library(p)
@@ -147,6 +153,7 @@ def _parser():
     p.add_argument("--layers", type=int)
     p.add_argument("--sha256")
     _library(p)
+    cli.add_commands(sub)
     return root
 
 
@@ -230,7 +237,7 @@ def _search_options(a):
 
 def _run(a):
     a.backend = None
-    if getattr(a, "library", None):
+    if a.action != "compress" and getattr(a, "library", None):
         from .native import Native
 
         a.backend = Native(a.library)
@@ -285,14 +292,12 @@ def _run(a):
             r.verify()
             save_npz(r.state(), a.directory / "restored.npz")
         return dict(receipt, verified=True)
-    if a.action in ("pack", "plan"):
+    if a.action == "pack":
         arrays = load_arrays(a.input)
         roles = json.loads(a.roles.read_text(encoding="utf-8-sig")) if a.roles else {}
         if not isinstance(roles, dict):
             raise ValueError("roles must be a JSON object")
         cap = a.cap if a.bpw is None else _cap(a.bpw, sum(t.size for t in arrays.values()))
-        if a.action == "plan":
-            return plan(arrays, roles=roles, profile=a.profile).receipt(cap, a.fields)
         return pack(
             arrays,
             a.output,
@@ -304,21 +309,7 @@ def _run(a):
         )
     if a.action == "unpack":
         return _export(a)
-    with Reader(a.input, expected_sha256=a.sha256, backend=a.backend) as r:
-        if a.action == "verify":
-            return dict(r.verify(), verified=True)
-        info = r.layout.receipt(step=r.step)
-        if a.verbose:
-            info["arrays"] = {
-                k: {
-                    "dtype": dt,
-                    "shape": shape,
-                    "role": d,
-                    "runs": [run._asdict() for run in r.runs[k]],
-                }
-                for k, (dt, shape, d) in r.layout.by.items()
-            }
-        return info
+    return cli.run(a, _cap)
 
 
 def main(argv=None):
@@ -337,7 +328,7 @@ def main(argv=None):
         print(f"fq: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
-    return 0
+    return 0 if result.get("feasible", True) else 2
 
 
 if __name__ == "__main__":

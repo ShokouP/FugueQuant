@@ -2,7 +2,7 @@
 
 [English](ADVANCED.md) · [文件格式](FORMAT.md) · [离线示例](../examples/advanced.py)
 
-以下接口来自当前开发版。安装本目录的源码或由它构建的 wheel。已有的 v0.2 文件可直接读，无须重压。演示只依赖 NumPy，使用临时目录，不需要网络或显卡。
+以下接口随 v0.3.0 发布。安装本目录的源码或由它构建的 wheel。已有的 v0.2 文件可直接读，无须重压。演示只依赖 NumPy，使用临时目录，不需要网络或显卡。
 
 ```powershell
 python -m pip install .

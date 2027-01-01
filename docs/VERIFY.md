@@ -15,9 +15,9 @@ python -m fuguequant verify demo-files/model.fq
 
 The tests contain generated arrays and short reference vectors. No model weights or benchmark downloads are needed. To enable optional integration cases, install only the extras you plan to use, for example `python -m pip install ".[safetensors,torch,jax,onnx]"`. The ONNX test uses ONNX Runtime. The tests skip unavailable extras.
 
-To build a wheel locally, run `python -m pip wheel --no-deps --wheel-dir dist .`. Alternatively install the wheel from the [release page](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2). Its C sources are included for optional local compilation. No native executable is required for the default reader.
+To build a wheel locally, run `python -m pip wheel --no-deps --wheel-dir dist .`. Alternatively install the wheel from the [release page](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0). Its C sources are included for optional local compilation. No native executable is required for the default reader.
 
-For the new [CPU and field features](ADVANCED.md), install this checkout, then run `python examples/advanced.py`. The tagged wheel only includes the original API.
+For the [CPU and field features](ADVANCED.md), run `python examples/advanced.py`. The v0.3.0 wheel also provides the [same-length editor](REFINE.md) and [scientific profiles](SCIENCE-PROFILES.md). Run `python examples/refine_archive.py` and `python examples/science_grid.py`. The three examples generate their inputs locally. The grid example needs only NumPy. Some file-format adapters need separate extras.
 
 ## Optional CPU acceleration
 

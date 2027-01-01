@@ -1,36 +1,37 @@
 # FugueQuant（赋格量化）
 
-[English](README.md) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md) · [格式规范](docs/FORMAT.md) · [版本下载](https://github.com/ShokouP/FugueQuant/releases)
+[English](README.md) · [下载 v0.3.0](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0) · [第一次运行](#第一次运行) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [格式规范](docs/FORMAT.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md)
+
+**按预算写文件，按位置读权重，在解码后的数据上检查应用关心的量。** v0.3.0 将原有编解码器、SDK、CPU 压缩域矩阵运算与 `fqsci` 合入一个安装包，保留 v0.2 的标准封包格式。新接口请从 [v0.3.0 标签](https://github.com/ShokouP/FugueQuant/tree/v0.3.0) 获取。默认分支保留原有接口。
+
+| 操作 | 安装后运行的离线示例 | 说明 |
+|---|---|---|
+| 查看预算账和下一次升档的位置 | `python examples/sdk_offline.py` | [SDK 中文指南](docs/SDK.zh-CN.md) |
+| 在压缩权重上做矩阵向量乘法、保护异常值、逐层读残差 | `python examples/advanced.py` | [进阶教程](docs/ADVANCED.zh-CN.md) |
+| 调整指定包的增益、给合法邻码打分、按约束回退 | `python examples/refine_archive.py` | [同长修订指南](docs/REFINE.zh-CN.md) |
+| 保存网格、坐标和单位，在同一上限下比较两种表示 | `python examples/science_grid.py` | [科学字段](docs/SCIENCE-PROFILES.md) |
+| 在读回数据上保护指定观测量，同时约束全场误差 | `python examples/science_refit.py` | [物理量与读回](docs/OBSERVABLES.md) |
+
+以上示例使用自制输入，只需 CPU 和 NumPy。默认权重编码免校准。编辑现有文件时，如果用户提供目标观测量参与选择，这一步属于**离线定向校准**。保住总量仍可能出现负值，单一指标改善也可能伴随其他物理量退化。请独立核对应用要求的每个量。
+
+[Hub](docs/SDK-HUB.md) · [Safetensors](docs/SDK-SAFETENSORS.md) · [Transformers](docs/SDK-TRANSFORMERS.md) · [lm-eval](docs/SDK-LM-EVAL.md) · [S3](docs/SDK-S3.md) · [ONNX](docs/SDK-ONNX.md) · [C/C++](docs/SDK-ABI.md) · [科学数组](docs/SDK-SCIENCE.md) · [GGUF](docs/SDK-GGUF.md) · [llama.cpp 扩展](integrations/llama-smoke/README.md) · [Triton 与推理框架](docs/SDK-ENGINES.md) · [验收与限制](docs/SDK-INTEGRATIONS.md)
 
 [![FugueQuant · Qwen4-35B-A3B · 12.70 GB 文字侧权重](docs/assets/qwen4-12-70.webp)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
 
 <p align="center"><strong><a href="https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4">浏览器里看 1,024 个权重</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">下载 12.70 GB 权重</a> &nbsp; · &nbsp; <a href="docs/QWEN4.zh-CN.md">按需读取张量</a></strong></p>
 
-**先看一个专家的前两行。** 打开[双语体验页](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)，点选热力图，就能查看 Qwen4 的 1,024 个权重、对应编号和共享增益。想自己复现，可以运行 [Colab 笔记本](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb)或 [Python 脚本](examples/qwen4_preview.py)。两者都只请求 258 字节的模型数据，无需显卡。
+**先看一个专家的前两行。** 打开[双语体验页](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)，点选热力图，就能查看 Qwen4 的 1,024 个权重、对应编号和共享增益。想自己复现，可以运行 [Colab 笔记本](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/v0.3.0/examples/qwen4_preview.ipynb)或 [Python 脚本](examples/qwen4_preview.py)。两者都只请求 258 字节的模型数据，无需显卡。
 
 **给定字节上限，直接压缩模型权重。** FugueQuant（FQ）先核算文件目录、原样保存的张量、编号、共享增益和末尾不完整的包，再决定每组精度。编码过程不需要校准样本、原模型前向传播或训练。
 
 基础实现只需要 CPU 和 NumPy。PyTorch、JAX 和 ONNX 可以使用同一套编码。Qwen4-35B-A3B 另有分块处理工具。
 
-## 当前源码中的压缩域计算与科学数组
-
-[进阶教程](docs/ADVANCED.zh-CN.md)介绍怎样直接用旧文件做矩阵向量乘法、复用已校验的矩阵、启用 AVX2 和按局部能量或误差权重搜索。科学数组可以精确保留稀疏极值、分组设增益、逐层读取残差，并在读回时检查物理约束。安装当前源码后运行 [离线示例](examples/advanced.py) `python examples/advanced.py`。下方 v0.2 入门命令对应原有功能。
-
-```sh
-git clone --branch feat/cpu-matvec-progressive --depth 1 https://github.com/ShokouP/FugueQuant.git fq-cpu
-cd fq-cpu
-python -m pip install .
-python examples/advanced.py
-```
-
-还可以运行 `python examples/qwen4_preview.py --matvec`。它只请求 258 字节公开权重，核对摘要后，对 Qwen4 第一个专家的前两行做两次乘法。
-
 ## 第一次运行
 
-安装 Python 3.10 或更新版本，执行下面的命令。也可以从 [发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2) 下载 wheel 安装。
+安装 Python 3.10 或更新版本，执行下面的命令。也可以从 [发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0) 下载 wheel 安装。
 
 ```sh
-git clone --branch v0.2 --depth 1 https://github.com/ShokouP/FugueQuant.git
+git clone --branch v0.3.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
 cd FugueQuant
 python -m pip install .
 python -m fuguequant demo work

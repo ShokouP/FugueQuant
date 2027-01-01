@@ -143,6 +143,26 @@ def exercise_feature(sdk, folder, library, abi):
             **options,
         )
         record(name, receipt)
+        # The unmodified SDK needs no targets, scoring callbacks or extra metadata.
+        inputs = folder / (name + ".fq")
+        pick = {"Q": [0], "W": [0], "E": [0]}
+        view = fq.refine.select(inputs, pick)
+        proposal = view.with_gains(0.875 * view.gains)
+        target = proposal.decode()
+        choices = []
+        for i, packet in enumerate(proposal.packets):
+            if packet.d in (16, 32):
+                move = proposal.neighbors(i, 0)
+                target[move.positions] = move.values[1]
+                choices.append((i, 0, 1))
+        changed = fq.refine.try_moves(proposal, choices, fq.refine.Quadratic(target))
+        require(changed.accepted and changed.after == 0, "edited short words")
+        for kind, revised in (("gains", proposal), ("both", changed.selection)):
+            key = profile + "-edit-" + kind
+            path = folder / (key + ".fq")
+            update = revised.write(path, gains_only=kind == "gains")
+            require(update == fq.refine.verify_changes(inputs, path, pick, policy=kind), key)
+            record(key, update)
     # The SDK reads the individual named components. FieldReader reassembles them.
     receipt = fq.pack_field(
         x, folder / "field.fq", layers=(128, 64, 32), outliers=5, group_size=128, backend=backend

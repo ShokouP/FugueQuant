@@ -1,36 +1,37 @@
 # FugueQuant
 
-[中文](README.zh-CN.md) · [Hands-on guide](docs/TUTORIAL.md) · [Qwen4-35B-A3B](docs/QWEN4.md) · [File format](docs/FORMAT.md) · [Releases](https://github.com/ShokouP/FugueQuant/releases)
+[中文](README.zh-CN.md) · [v0.3.0 release](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0) · [Quickstart](#try-it) · [Tutorial](docs/TUTORIAL.md) · [File format](docs/FORMAT.md) · [Qwen4](docs/QWEN4.md)
+
+**Fit a file to a byte budget, read just the packets you need, and check what the decoded values preserve.** One Python distribution includes the weight codec, the SDK, CPU matrix products and `fqsci`. The standard packet format remains compatible with v0.2. The new interfaces are in [the v0.3.0 tag](https://github.com/ShokouP/FugueQuant/tree/v0.3.0). The default branch retains its earlier API.
+
+| What to do | Offline example after installation | Reference |
+|---|---|---|
+| Plan and encode arrays, inspect the next upgrade | `python examples/sdk_offline.py` | [Byte planning](docs/SDK-PLANNER.md) |
+| Multiply a compressed matrix by a vector, protect outliers or read progressive layers | `python examples/advanced.py` | [CPU and field guide](docs/ADVANCED.md) |
+| Refit specified gains, rank legal word changes and reject an entire round | `python examples/refine_archive.py` | [Same-length editing](docs/REFINE.md) |
+| Package a grid with coordinates and units, compare two layouts under one cap | `python examples/science_grid.py` | [Scientific profiles](docs/SCIENCE-PROFILES.md) |
+| Tune a measurement on a decoded field while bounding error elsewhere | `python examples/science_refit.py` | [Physical readback](docs/OBSERVABLES.md) |
+
+The examples generate their own inputs and run on CPU with NumPy. The default weight encoder requires no calibration. The optional editor uses the user's target measurements for **offline calibration**. Check each required observable separately. Preserving a sum can leave negative values, and improving one measurement can degrade another.
+
+[Hub](docs/SDK-HUB.md) · [Safetensors](docs/SDK-SAFETENSORS.md) · [Transformers](docs/SDK-TRANSFORMERS.md) · [lm-eval](docs/SDK-LM-EVAL.md) · [S3](docs/SDK-S3.md) · [ONNX](docs/SDK-ONNX.md) · [C/C++](docs/SDK-ABI.md) · [Array I/O](docs/SDK-SCIENCE.md) · [GGUF](docs/SDK-GGUF.md) · [llama.cpp extension](integrations/llama-smoke/README.md) · [Triton and engine hooks](docs/SDK-ENGINES.md) · [Integration limits](docs/SDK-INTEGRATIONS.md)
 
 [![FugueQuant · Qwen4-35B-A3B · 12.70 GB of text weights](docs/assets/qwen4-12-70.webp)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
 
 <p align="center"><strong><a href="https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4">Try it in your browser</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">Download 12.70 GB</a> &nbsp; · &nbsp; <a href="docs/QWEN4.md">Read one tensor</a></strong></p>
 
-**Start with one expert.** Tap the heatmap to inspect 1,024 weights from the first two rows of a Qwen4 projection. The [browser demo](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4) runs locally. Reproduce it in [Colab](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/main/examples/qwen4_preview.ipynb) or with the [Python example](examples/qwen4_preview.py). Both request just 258 bytes of model data and run on CPU.
+**Start with one expert.** Tap the heatmap to inspect 1,024 weights from the first two rows of a Qwen4 projection. The [browser demo](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4) runs locally. Reproduce it in [Colab](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/v0.3.0/examples/qwen4_preview.ipynb) or with the [Python example](examples/qwen4_preview.py). Both request just 258 bytes of model data and run on CPU.
 
 **Give a model a file-size limit in bytes.** FugueQuant (FQ) encodes floating-point weights into structured vector codes and shared gains. The planner accounts for the directory, raw tensors, codes, gains and partial packets before it writes the file. No calibration set, model forward pass or training step is needed to encode weights.
 
 The portable codec runs on CPU with NumPy. Use the same file with PyTorch, JAX or a compatible ONNX graph. The streaming tools handle Qwen4-35B-A3B text weights and Mistral 5 Nano Preview logical tensors. A component tool covers IndexTTS 2.5.
 
-## CPU products and progressive arrays in this checkout
-
-Use [the advanced guide](docs/ADVANCED.md) for matrix-vector products on existing archives, a reusable binding, optional AVX2 kernels, energy-aware search and custom error weights. Scientific arrays can protect a sparse set of exact values, share gains by group, stream residual layers and check physical constraints on read. Install this checkout and run [the offline example](examples/advanced.py) with `python examples/advanced.py`. The tagged v0.2 quickstart below covers the original commands.
-
-```sh
-git clone --branch feat/cpu-matvec-progressive --depth 1 https://github.com/ShokouP/FugueQuant.git fq-cpu
-cd fq-cpu
-python -m pip install .
-python examples/advanced.py
-```
-
-Try `python examples/qwen4_preview.py --matvec` to query the two public Qwen4 rows twice from a single 258-byte range. The command checks the packet digest before using it.
-
 ## Try it
 
-Install from a tagged checkout with Python 3.10 or later.
+Use Python 3.10+ and a fresh directory. You can also install the [wheel](https://github.com/ShokouP/FugueQuant/releases/download/v0.3.0/fuguequant-0.3.0-py3-none-any.whl) with pip. The source archive includes the examples and tests.
 
 ```sh
-git clone --branch v0.2 --depth 1 https://github.com/ShokouP/FugueQuant.git
+git clone --branch v0.3.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
 cd FugueQuant
 python -m pip install .
 python -m fuguequant demo work
