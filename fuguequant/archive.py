@@ -14,7 +14,7 @@ from threading import RLock
 
 import numpy as np
 
-from . import _codec
+from . import _codec, _search
 from .layout import MAX_HEADER, RAW, TARIFF, Layout, need, settings
 
 DTYPES = {
@@ -78,7 +78,7 @@ def _finite(x, dt):
         need(np.isfinite(x).all(), "nonfinite floating-point value")
 
 
-def encode_group(x, d):
+def encode_group(x, d, *, backend=None, adaptive=False, weights=None, metric=None):
     """Return a payload for 1,024 scalars, without a file header or padding."""
     a = np.asarray(x)
     need(
@@ -87,9 +87,20 @@ def encode_group(x, d):
     )
     dt, a = _arrays({"group": a})["group"]
     need(dt in ("F32", "F16", "BF16"), "invalid group dtype")
-    bits = a.astype("<u2", copy=False) if dt == "BF16" else bf16_bits(a)
+    if weights is not None:
+        weights = _search.broadcast_weights(weights, a.shape).reshape(-1)
+    _finite(a, dt)
     with np.errstate(over="raise", invalid="raise", divide="raise"):
-        return _codec.encode(bits.tobytes(order="C"), d, settings("qm41"))
+        return _search.encode(
+            a.reshape(-1),
+            dt,
+            d,
+            settings("qm41"),
+            backend,
+            adaptive=adaptive,
+            weights=weights,
+            metric=metric,
+        )
 
 
 def decode_group(payload, d):
@@ -101,11 +112,31 @@ def decode_group(payload, d):
 
 
 def _write(
-    state, stream, *, cap=None, field_cap=None, roles=None, profile="standard", backend=None
+    state,
+    stream,
+    *,
+    cap=None,
+    field_cap=None,
+    roles=None,
+    profile="standard",
+    backend=None,
+    adaptive=False,
+    weights=None,
+    metric=None,
 ):
     layout = plan(state, roles=roles, profile=profile)
     arrays = _arrays(state)
     receipt = layout.receipt(cap, field_cap)
+    need(type(adaptive) is bool, "adaptive must be a boolean")
+    need(metric is None or callable(metric), "metric must be callable")
+    weights = {} if weights is None else weights
+    need(
+        isinstance(weights, Mapping) and set(weights) <= set(arrays),
+        "weights must map known tensor names to error weights",
+    )
+    stats = None
+    if adaptive or weights or metric is not None:
+        stats = receipt["search"] = {"packets": 0, "searched": 0, "changed": 0}
     step = receipt["step"]
     books = settings(profile)
     checksum = sha256()
@@ -118,6 +149,7 @@ def _write(
     for k, runs in layout.runs(step).items():
         dt, a = arrays[k]
         flat = a.reshape(-1, order="C")
+        w = _search.broadcast_weights(weights[k], a.shape) if k in weights else None
         for run in runs:
             need(stream.tell() == run.offset, "payload position")
             for i in range(0, run.n, _CHUNK):
@@ -127,12 +159,20 @@ def _write(
                 if run.d == 0:
                     emit(x.tobytes())
                     continue
-                unit = TARIFF[run.d][0]
-                bits = x if dt == "BF16" else bf16_bits(x)
-                if n % unit:
-                    bits = np.pad(bits, (0, (-n) % unit))
                 with np.errstate(over="raise", invalid="raise", divide="raise"):
-                    emit((backend or _codec).encode(bits.tobytes(), run.d, books))
+                    emit(
+                        _search.encode(
+                            x,
+                            dt,
+                            run.d,
+                            books,
+                            backend,
+                            adaptive=adaptive,
+                            metric=metric,
+                            weights=None if w is None else w.flat[run.pos + i : run.pos + i + n],
+                            stats=stats,
+                        )
+                    )
             need(stream.tell() == run.offset + run.size, "payload length")
     need(stream.tell() == receipt["bytes"], "archive length")
     receipt["sha256"] = checksum.hexdigest()
@@ -146,11 +186,25 @@ def dumps(state, **kwargs):
     return out.getvalue()
 
 
-def pack(state, path, *, cap=None, field_cap=None, roles=None, profile="standard", backend=None):
+def pack(
+    state,
+    path,
+    *,
+    cap=None,
+    field_cap=None,
+    roles=None,
+    profile="standard",
+    backend=None,
+    adaptive=False,
+    weights=None,
+    metric=None,
+):
     """Write a new file and return its receipt. Existing paths are never overwritten.
 
     cap is an integer byte limit for this whole archive. With no limits the anchor
     layout is selected. Failure removes only the incomplete file opened here.
+    Optional adaptive search, broadcastable weights by name and a vectorized
+    packet metric affect the encoder only. No extra fields are serialized.
     """
     path = Path(path)
     f = path.open("xb")
@@ -164,6 +218,9 @@ def pack(state, path, *, cap=None, field_cap=None, roles=None, profile="standard
                 roles=roles,
                 profile=profile,
                 backend=backend,
+                adaptive=adaptive,
+                weights=weights,
+                metric=metric,
             )
             f.flush()
             os.fsync(f.fileno())
@@ -305,6 +362,18 @@ class Reader:
     def tensor(self, key, *, native=False):
         return self.read(key, native=native).reshape(self.layout.by[key][1])
 
+    def matvec(self, key, vector, *, expert=None, rows=None):
+        """Stream a matrix-vector product, optionally for a contiguous slice of rows."""
+        from .matrix import from_reader
+
+        return from_reader(self, key, expert, rows=rows, vector=vector)
+
+    def bind(self, key, *, expert=None, rows=None):
+        """Bind a validated matrix or row slice for repeated products, even after close."""
+        from .matrix import from_reader
+
+        return from_reader(self, key, expert, rows=rows)
+
     def state(self, *, native=False):
         return {key: self.tensor(key, native=native) for key in self.keys()}
 
@@ -316,7 +385,7 @@ class Reader:
         return dict(self.layout.receipt(step=self.step), sha256=self.sha256())
 
 
-def unpack(source, *, native=False, expected_sha256=None):
+def unpack(source, *, native=False, expected_sha256=None, backend=None):
     """Read a complete archive into NumPy arrays. Use Reader for bounded access."""
-    with Reader(source, expected_sha256=expected_sha256) as reader:
+    with Reader(source, expected_sha256=expected_sha256, backend=backend) as reader:
         return reader.state(native=native)

@@ -3,38 +3,51 @@
    following projections. Search a closed walk with a short seam, independently
    for each column of eight vectors. No tensor has been measured to set levels. */
 #include "lift.c"
-static inline float word_f(const float *palette,int R,int t,int e) {
-    return palette[((t==R)?0:16*(1<<R))+e];
+/* Each successor h already determines the upper bits of e = (h << r) | j.
+   Store only j, one mask per bit for the eight independent paths. The last
+   edge consumes one bit less. Strict comparisons keep the smallest j on ties. */
+static inline V branch(V w, const float *level, int e, const V *f) {
+    V err=w-F(level[e]);
+    return _mm256_fmadd_ps(err,err,f[e&15]);
 }
-#define WRAPX 0
-static inline void code8(V* v,V *out,const int d,const int R,const float *palette,
-                         float gamma, uint8_t *z,int stride,int passes) {
-    const int L=4, N=16;
-    V f[16], ff[16]; I path[128][16];
-    for(int h=0;h<N;h++)f[h]=F(0);
-    V tmp[16]; I end=_mm256_setzero_si256();
-    for(int pass=0;pass<passes;pass++){
-        for(int i=0;i<d;i++) {
-            int r=R-(i==d-1);
-            V w=v[i];
-            for(int h=0;h<N;h++) {
-                int e=h<<r;
-                V a=F(gamma*word_f(palette,R,r,e));
-                V err=w-a;
-                V cost=_mm256_fmadd_ps(err,err,f[e&15]);
-                I at=_mm256_set1_epi32(e);
-                for(int j=1;j<(1<<r);j++) {
-                    a=F(gamma*word_f(palette,R,r,e+j));
-                    err=w-a;
-                    V t=_mm256_fmadd_ps(err,err,f[(e+j)&15]);
-                    V better=less(t,cost);
-                    cost=min8(cost,t);
-                    at=_mm256_blendv_epi8(at,_mm256_set1_epi32(e+j),_mm256_castps_si256(better));
-                }
-                ff[h]=cost;
-                if(pass==passes-1) path[i][h]=at;
+static inline void advance(V w, const float *level, const V *f, V *next,
+                           int r, uint8_t *path) {
+    for(int h=0;h<16;h++) {
+        int e=h<<r;
+        V a=branch(w,level,e,f);
+        if(!r){next[h]=a;continue;}
+        V b=branch(w,level,e+1,f);
+        V lo=min8(a,b);
+        if(r==1) {
+            next[h]=lo;
+            if(path) path[h]=(uint8_t)_mm256_movemask_ps(less(b,a));
+        }else{
+            V c=branch(w,level,e+2,f),g=branch(w,level,e+3,f);
+            V hi=min8(c,g);
+            next[h]=min8(lo,hi);
+            if(path) {
+                V second=less(hi,lo);
+                V odd=choose(second,less(g,c),less(b,a));
+                path[h]=(uint8_t)_mm256_movemask_ps(odd);
+                path[h+16]=(uint8_t)_mm256_movemask_ps(second);
             }
-            for(int h=0;h<N;h++)f[h]=ff[h];
+        }
+    }
+}
+static inline void code8(V* v,V *out,const int d,const int R,const float *palette,
+                         const float *level,uint8_t *z,int stride,int passes) {
+    const int N=16;
+    V f[16], ff[16];
+    uint8_t path[128*16];
+    for(int h=0;h<N;h++)f[h]=F(0);
+    I end=_mm256_setzero_si256();
+    for(int pass=0;pass<passes;pass++){
+        int save=pass==passes-1;
+        for(int i=0;i<d;i+=2) {
+            advance(v[i],level,f,ff,R,save?path+16*i*R:NULL);
+            int last=i==d-2;
+            advance(v[i+1],last?level+(16<<R):level,ff,f,R-last,
+                    save?path+16*(i+1)*R:NULL);
         }
         if(!pass) {
             V loss=f[0];
@@ -53,10 +66,13 @@ static inline void code8(V* v,V *out,const int d,const int R,const float *palett
     U k[8]={0};
     for(int i=d-1;i>=0;i--){
         int p=i*R;
-        const int *t=(const int *)(const void*)path[i];
+        const uint8_t *t=path+16*p;
+        int r=R-(i==d-1);
         for(int lane=0;lane<8;lane++){
-            int h=state[lane],e=t[8*h+lane];
-            k[lane]|=(U)(e>>L)<<p;
+            int h=state[lane],e=h<<r;
+            if(r) e|=(t[h]>>lane)&1;
+            if(r==2) e|=((t[h+16]>>lane)&1)<<1;
+            k[lane]|=(U)(e>>4)<<p;
             state[lane]=e&15;
         }
     }
@@ -65,21 +81,30 @@ static inline void code8(V* v,V *out,const int d,const int R,const float *palett
         put128(z+stride*lane,k[lane]);
         state[lane]=(int)(k[lane]>>123);
     }
-    for(int i=0;i<d;i++){
-        int r=R-(i==d-1); float vv[8];
-        for(int lane=0;lane<8;lane++){
-            int e=state[lane]+((int)(k[lane] & ((1u<<r)-1u))<<L);
-            k[lane]>>=r;
-            state[lane]=e>>r;
-            vv[lane]=word_f(palette,R,r,e);
+    /* Reconstruct eight paths together, including the reserved-word repair.
+       A 32-bit limb supplies 32/R successive transitions in each lane. */
+    I hist=_mm256_loadu_si256((I*)state);
+    for(int bit=0;bit<128;bit+=32) {
+        uint32_t limb[8];
+        for(int j=0;j<8;j++)limb[j]=(uint32_t)(k[j]>>bit);
+        I bits=_mm256_loadu_si256((I*)limb);
+        for(int t=0;t<32;t+=R) {
+            int i=(bit+t)/R;
+            I ix=_mm256_or_si256(hist,_mm256_slli_epi32(
+                _mm256_and_si256(bits,_mm256_set1_epi32((1<<R)-1)),4));
+            const float *tab=i==d-1?palette+(16<<R):palette;
+            out[i]=_mm256_i32gather_ps(tab,ix,4);
+            bits=_mm256_srli_epi32(bits,R);
+            hist=_mm256_srli_epi32(ix,R);
         }
-        out[i]=_mm256_loadu_ps(vv);
     }
 }
 static inline int block(const int rows,const int d,const int c,const float *table,float gamma,
                         float preserve,int passes,const uint16_t *x,uint8_t *z,double *stats){
     int span=d*c,stride=16*c+2;
     V h[1024],a[128]; double sq=0,err=0,total=0;
+    float level[96];
+    for(int j=0;j<(24<<(128/d));j++)level[j]=gamma*table[j];
     for (int row=0;row<rows;row+=8){
         V xx=F(0);
         for(int j=0;j<span;j+=8) {
@@ -98,7 +123,7 @@ static inline int block(const int rows,const int d,const int c,const float *tabl
         }
         V xz=F(0),zz=F(0);
         for(int j=0;j<c;j++) {
-            code8(h+j*d,a,d,128/d,table,gamma,z+row*stride+j*16,stride,passes);
+            code8(h+j*d,a,d,128/d,table,level,z+row*stride+j*16,stride,passes);
             for(int i=0;i<d;i++){xz=_mm256_fmadd_ps(h[j*d+i],a[i],xz);zz=_mm256_fmadd_ps(a[i],a[i],zz);}
         }
         V denom=max8(F(1.e-18),zz);

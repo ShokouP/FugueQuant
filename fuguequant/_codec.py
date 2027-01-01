@@ -12,6 +12,10 @@ INV = F(1 / math.sqrt(32))
 SIGN = np.array([1 - 2 * ((0x3A7DF192 >> j) & 1) for j in range(32)], dtype="f4")
 
 
+class ScaleError(ValueError):
+    """A proposed scale cannot be represented by a finite packet."""
+
+
 def walsh(x):
     z = x.copy(order="C")
     for k in (1, 2, 4, 8, 16):
@@ -52,7 +56,8 @@ def amplitude(xz, zz, norm, span, preserve):
 
 
 def fields(words, gains):
-    need(np.isfinite(gains).all(), "invalid gain")
+    if not np.isfinite(gains).all():
+        raise ScaleError("invalid gain")
     return np.concatenate(
         [words.reshape(len(gains), -1), gains.astype("<f2").view("u1").reshape(-1, 2)], axis=1
     ).tobytes()
@@ -201,8 +206,20 @@ def ring(h, norm, d, info):
 
 def encode(data, d, settings):
     """Encode 1 to 4096 whole gain blocks of little-endian BF16 bits."""
+    return _encode_scaled(data, d, settings, 1.0)
+
+
+def _encode_scaled(data, d, settings, multiplier):
     need(type(d) is int and d in TARIFF, "expected a coding dimension")
     info = settings[str(d)]
+    # Only the encoder's trial scale changes. The stored books, alphabet,
+    # gain format and decoder are the same for every candidate.
+    if multiplier != 1.0:
+        if d < 64:
+            alpha, beta, preserve = info["chart"]
+            info = dict(info, chart=(F(alpha) * F(multiplier), beta, preserve))
+        else:
+            info = dict(info, gamma=F(info["gamma"]) * F(multiplier))
     group = TARIFF[d][0]
     x = (np.frombuffer(data, "<u2").astype("<u4") << 16).view("<f4").reshape(-1, group)
     need(np.isfinite(x).all() and 0 < len(x) <= 4096, "invalid sample")
@@ -265,15 +282,20 @@ def validate(packet, d, info):
     return words, gain
 
 
-def decode(packet, d, settings):
-    """Decode one or more complete packets into a flat FP32 array."""
-    info = settings[str(d)]
-    words, gain = validate(packet, d, info)
+def _chart(words, gain, d, info):
+    """Reconstruct validated codewords before the inverse rotation."""
     if d < 64:
         y = lookup_lift(words, info)
     else:
         y = lookup_ring(words, d, np.asarray(info["table"], "<f4"))
-    z = y.reshape(len(gain), -1) * gain
+    return y.reshape(len(gain), -1) * gain
+
+
+def decode(packet, d, settings):
+    """Decode one or more complete packets into a flat FP32 array."""
+    info = settings[str(d)]
+    words, gain = validate(packet, d, info)
+    z = _chart(words, gain, d, info)
     result = signed(walsh(z) * INV).ravel()
     need(np.isfinite(result).all(), "nonfinite reconstruction")
     return result

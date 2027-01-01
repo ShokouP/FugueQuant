@@ -101,13 +101,13 @@ def from_onnx(model):
     return arrays
 
 
-def to_onnx(model, source, *, expected_sha256=None):
+def to_onnx(model, source, *, expected_sha256=None, backend=None):
     """Copy a trusted graph and replace its floating initializers by exact name."""
     from onnx import TensorProto, numpy_helper
 
     expected = from_onnx(model)
     dst = deepcopy(model)
-    with Reader(source, expected_sha256=expected_sha256) as r:
+    with Reader(source, expected_sha256=expected_sha256, backend=backend) as r:
         need(set(expected) == set(r.keys()), "ONNX initializer names differ")
         for t in dst.graph.initializer:
             if t.name not in expected:

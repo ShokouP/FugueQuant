@@ -65,3 +65,19 @@ with Reader("work/small.fq") as reader:
 ```
 
 Offsets in a reconstructed run are absolute. To read a flat slice, intersect it with the runs, round outward to the touched packets and crop the decoded values. A slice can cross a rate or expert boundary. `Reader.read` does this without decoding the whole tensor.
+
+## Optional field convention, version 1
+
+[Progressive fields](ADVANCED.md) use existing packet codes, codebooks, the canonical directory and the **anchor** step. This convention represents a single real array with the following ordinary entries, stored in sorted name order. An original reader can read each component separately. Reconstruction of the combined field requires the rules below.
+
+| Name | Storage and meaning |
+|---|---|
+| `field/v1/0/header` | Raw I64 vector with group size (0 disables), bytes per raw value (4 or 8), then one to 32 positive dimensions. |
+| `field/v1/0/indices` | Optional raw, strictly ascending, zero-based flat indices in C order. I32 through 2³¹ positions, I64 above. |
+| `field/v1/0/values` | Raw F32 or F64 values, one per index. Both sparse arrays are absent for an empty protected set. |
+| `field/v1/1/NN/gain` | If group size is positive, raw positive F32 or F64 per group, including the partial tail. |
+| `field/v1/1/NN/residual` | A coded BF16 tensor with the requested role. The role determines the dimension of this layer. |
+
+Layer numbers NN are consecutive two-digit decimal numbers from 00 to at most 31. Let n be the product of the header dimensions. Use the standard profile unless any layer uses d=128, in which case use QM41. Under QM41, d=128 uses shape `(ceil(n/128), 128)` and d=64 uses `(1, ceil(n/1024), 1024)`. Other coded arrays carry the original dimensions. Discard the extension beyond n. A shorter prefix may change back to the standard profile. In that case only the directory changes and the retained payload bytes carry over unchanged.
+
+Start from an FP64 array of zeros. In order, decode the first n values of each requested layer to FP32, promote to FP64 and add the product of each value with its layer's corresponding group gain (1 if absent). Overwrite all sparse positions with their exact values. A zero packet gain skips an increment at no reduction in stored cost. Constraints are caller-supplied postprocessing. They do not alter the archive. Prefix lengths include a fresh canonical header and all retained raw and coded arrays. A standalone prefix has its own SHA-256.

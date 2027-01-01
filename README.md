@@ -12,6 +12,19 @@
 
 The portable codec runs on CPU with NumPy. Use the same file with PyTorch, JAX or a compatible ONNX graph. The streaming tools handle Qwen4-35B-A3B text weights and Mistral 5 Nano Preview logical tensors. A component tool covers IndexTTS 2.5.
 
+## CPU products and progressive arrays in this checkout
+
+Use [the advanced guide](docs/ADVANCED.md) for matrix-vector products on existing archives, a reusable binding, optional AVX2 kernels, energy-aware search and custom error weights. Scientific arrays can protect a sparse set of exact values, share gains by group, stream residual layers and check physical constraints on read. Install this checkout and run [the offline example](examples/advanced.py) with `python examples/advanced.py`. The tagged v0.2 quickstart below covers the original commands.
+
+```sh
+git clone --branch feat/cpu-matvec-progressive --depth 1 https://github.com/ShokouP/FugueQuant.git fq-cpu
+cd fq-cpu
+python -m pip install .
+python examples/advanced.py
+```
+
+Try `python examples/qwen4_preview.py --matvec` to query the two public Qwen4 rows twice from a single 258-byte range. The command checks the packet digest before using it.
+
 ## Try it
 
 Install from a tagged checkout with Python 3.10 or later.

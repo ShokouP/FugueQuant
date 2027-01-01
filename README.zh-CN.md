@@ -12,6 +12,19 @@
 
 基础实现只需要 CPU 和 NumPy。PyTorch、JAX 和 ONNX 可以使用同一套编码。Qwen4-35B-A3B 另有分块处理工具。
 
+## 当前源码中的压缩域计算与科学数组
+
+[进阶教程](docs/ADVANCED.zh-CN.md)介绍怎样直接用旧文件做矩阵向量乘法、复用已校验的矩阵、启用 AVX2 和按局部能量或误差权重搜索。科学数组可以精确保留稀疏极值、分组设增益、逐层读取残差，并在读回时检查物理约束。安装当前源码后运行 [离线示例](examples/advanced.py) `python examples/advanced.py`。下方 v0.2 入门命令对应原有功能。
+
+```sh
+git clone --branch feat/cpu-matvec-progressive --depth 1 https://github.com/ShokouP/FugueQuant.git fq-cpu
+cd fq-cpu
+python -m pip install .
+python examples/advanced.py
+```
+
+还可以运行 `python examples/qwen4_preview.py --matvec`。它只请求 258 字节公开权重，核对摘要后，对 Qwen4 第一个专家的前两行做两次乘法。
+
 ## 第一次运行
 
 安装 Python 3.10 或更新版本，执行下面的命令。也可以从 [发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.2) 下载 wheel 安装。
