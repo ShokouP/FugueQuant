@@ -30,7 +30,7 @@ fq = "fuguequant.__main__:main"
 fq-qwen4 = "fuguequant.qwen4:main"
 
 [tool.setuptools]
-packages = ["fuguequant","fuguequant.allocation"]
+packages = ["fuguequant", "fuguequant.allocation", "fuguequant.csrc"]
 
 [tool.setuptools.package-data]
 fuguequant = ["*.json", "csrc/*.c"]

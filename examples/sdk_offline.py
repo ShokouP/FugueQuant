@@ -46,7 +46,7 @@ def demo():
             assert span["offset"] == plan.locate(key, group=i)["offset"]
             group = r.read_group(key, group=i, native=True)
             assert group.tobytes() == shards.read(key, span["pos"], span["n"]).tobytes()
-            for name in r.keys():
+            for name in r:
                 y = r.tensor(name, native=True)
                 assert y.tobytes() == shards.read(name, 0, y.size).tobytes()
         return {
