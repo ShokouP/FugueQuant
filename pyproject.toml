@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fuguequant"
-version = "0.2.0+sdk0.1"
+version = "0.2.0+sdk0.2"
 description = "Calibration-free structured weight coding with a hard file-size cap"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -26,11 +26,15 @@ transformers = ["torch>=2.4", "transformers>=4.46,<6"]
 lm-eval = ["torch>=2.4", "transformers>=4.46,<6", "lm-eval[hf]>=0.4.13,<0.5", "accelerate>=0.26"]
 jax = ["jax>=0.4.34"]
 onnx = ["onnx>=1.17", "onnxruntime>=1.20", "ml_dtypes>=0.5"]
+science = ["h5py>=3.12", "zarr>=3.1,<4", "astropy>=7", "xarray>=2025.12", "h5netcdf>=1.5", "scipy>=1.13"]
 
 [project.scripts]
 fq = "fuguequant.__main__:main"
 fq-lm-eval = "fuguequant.lm_eval:main"
 fq-qwen4 = "fuguequant.qwen4:main"
+
+[project.entry-points."vllm.general_plugins"]
+fuguequant = "fuguequant.vllm:plugin"
 
 [tool.setuptools]
 packages = ["fuguequant", "fuguequant.allocation", "fuguequant.csrc"]

@@ -20,8 +20,8 @@ from .torch import load_into, load_state_dict
 from .transformers import from_pretrained
 from .verify import inspect, verify
 
-__version__ = "0.2.0+sdk0.1"
-__sdk_version__ = "0.1"
+__version__ = "0.2.0+sdk0.2"
+__sdk_version__ = "0.2"
 __all__ = [
     "ArchiveReader",
     "Layout",

@@ -1,6 +1,8 @@
 # FugueQuant（赋格量化）
 
-**SDK 工程分支** · [安装与示例](docs/SDK.zh-CN.md) · [离线自检](examples/sdk_offline.py) · [实测与适用范围](docs/SDK-ACCEPTANCE.md)
+**SDK 0.2 工程分支** · [安装与示例](docs/SDK.zh-CN.md) · [离线自检](examples/sdk_offline.py) · [首批验收](docs/SDK-ACCEPTANCE.md) · [完整验收与限制](docs/SDK-INTEGRATIONS.md)
+
+[Transformers](docs/SDK-TRANSFORMERS.md) · [lm-eval](docs/SDK-LM-EVAL.md) · [S3](docs/SDK-S3.md) · [ONNX](docs/SDK-ONNX.md) · [C/C++](docs/SDK-ABI.md) · [科学数组](docs/SDK-SCIENCE.md) · [GGUF](docs/SDK-GGUF.md) · [llama.cpp 扩展](integrations/llama-smoke/README.md) · [Triton 与推理框架](docs/SDK-ENGINES.md)
 
 在本目录运行 `python -m pip install .`，然后运行 `python examples/sdk_offline.py`。SDK 沿用 v0.2 编码器。下文保留原版发布说明。
 

@@ -48,6 +48,12 @@ def add_commands(sub):
     p.add_argument("--max-shard-size", help="safetensors shard payload target, e.g. 1GiB")
     p.add_argument("--graph", type=Path, help="local ONNX graph template for .onnx output")
     p.add_argument("--external-data", action="store_true", help="write an ONNX data sidecar")
+    p.add_argument("--template", type=Path, help="matching floating GGUF template")
+    p.add_argument(
+        "--private-gguf",
+        action="store_true",
+        help="private FQ wire types for the patched CPU backend only",
+    )
     p.add_argument("--sha256", help="trusted digest of the complete FQ archive")
     _network(p)
     for name, desc in (
@@ -87,6 +93,8 @@ def run(args, bpw_cap):
             max_shard_size=args.max_shard_size,
             graph=args.graph,
             external_data=args.external_data,
+            template=args.template,
+            private_gguf=args.private_gguf,
             **opts,
         )
 

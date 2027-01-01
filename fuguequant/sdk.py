@@ -13,6 +13,7 @@ import numpy as np
 from .archive import Reader
 from .archive import plan as array_layout
 from .core import source_bytes, write_file
+from .gguf import GgufSource
 from .hub import _HUB, HubSource
 from .layout import Layout, need
 from .numpy import ArraySource, SignalSource
@@ -110,7 +111,18 @@ def _is_hub(value):
         and "\\" not in value
         and ":" not in value
         and not value.lower().endswith(
-            (".npz", ".npy", ".bin", ".safetensors", ".onnx", ".json", ".pt", ".pth", ".fq")
+            (
+                ".npz",
+                ".npy",
+                ".bin",
+                ".safetensors",
+                ".onnx",
+                ".json",
+                ".pt",
+                ".pth",
+                ".fq",
+                ".gguf",
+            )
         )
         and not Path(value).exists()
     )
@@ -140,6 +152,9 @@ def _source(obj, *, revision="main", subfolder="", endpoint=_HUB, timeout=30):
         elif path.suffix.lower() == ".onnx":
             with OnnxSource(path) as src:
                 yield src
+        elif path.suffix.lower() == ".gguf":
+            with GgufSource(path) as src:
+                yield src
         elif path.suffix.lower() == ".npy":
             array = np.load(path, mmap_mode="r", allow_pickle=False)
             need(isinstance(array, np.memmap), "expected a memory-mappable NPY file")
@@ -155,7 +170,7 @@ def _source(obj, *, revision="main", subfolder="", endpoint=_HUB, timeout=30):
         yield SignalSource(obj)
     elif isinstance(obj, Mapping) and all(isinstance(v, np.ndarray) for v in obj.values()):
         yield ArraySource(obj)
-    elif isinstance(obj, (HubSource, SafeSource, OnnxSource)):
+    elif isinstance(obj, (HubSource, SafeSource, OnnxSource, GgufSource)):
         # The caller retains ownership when reusing one open snapshot.
         yield obj
     elif "onnx" in sys.modules and isinstance(obj, sys.modules["onnx"].ModelProto):
@@ -294,13 +309,40 @@ def compress(
         return result
 
 
-def decompress(source, output, *, max_shard_size=None, graph=None, external_data=False, **kwargs):
-    """Restore a new .safetensors, sharded folder, .npz, .npy or ONNX graph."""
+def decompress(
+    source,
+    output,
+    *,
+    max_shard_size=None,
+    graph=None,
+    external_data=False,
+    template=None,
+    names=None,
+    private_gguf=False,
+    **kwargs,
+):
+    """Restore a new .safetensors, sharded folder, .npz, .npy, GGUF or ONNX graph."""
     from .io import open as open_archive
     from .safetensors import export
 
     path = Path(output)
     suffix = path.suffix.lower()
+    if suffix == ".gguf":
+        need(template is not None, "GGUF output needs a trusted floating GGUF template")
+        need(type(private_gguf) is bool, "private_gguf must be boolean")
+        need(
+            max_shard_size is None and graph is None and not external_data,
+            "GGUF output cannot use ONNX or sharding options",
+        )
+        if private_gguf:
+            from .gguf_native import export as write_gguf
+        else:
+            from .gguf import export as write_gguf
+        return write_gguf(source, template, path, names=names, **kwargs)
+    need(
+        template is None and names is None and private_gguf is False,
+        "template, names and private_gguf require a .gguf output",
+    )
     if suffix == ".onnx":
         from .onnx import restore
 

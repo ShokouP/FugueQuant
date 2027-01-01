@@ -1,6 +1,8 @@
 # FugueQuant
 
-**SDK branch** · [Quick start and limits](docs/SDK.zh-CN.md) · [Offline example](examples/sdk_offline.py) · [Budget and inverse queries](docs/SDK-PLANNER.md) · [Hub](docs/SDK-HUB.md) · [Safetensors](docs/SDK-SAFETENSORS.md)
+**SDK 0.2 branch** · [Setup](docs/SDK.zh-CN.md) · [Offline example](examples/sdk_offline.py) · [Budget and inverse queries](docs/SDK-PLANNER.md) · [Hub](docs/SDK-HUB.md) · [Safetensors](docs/SDK-SAFETENSORS.md) · [Test matrix and limits](docs/SDK-INTEGRATIONS.md)
+
+[Transformers](docs/SDK-TRANSFORMERS.md) · [lm-eval](docs/SDK-LM-EVAL.md) · [S3](docs/SDK-S3.md) · [ONNX](docs/SDK-ONNX.md) · [C/C++](docs/SDK-ABI.md) · [Scientific arrays](docs/SDK-SCIENCE.md) · [GGUF](docs/SDK-GGUF.md) · [Patched llama.cpp](integrations/llama-smoke/README.md) · [Triton and engine hooks](docs/SDK-ENGINES.md)
 
 Install this checkout with `python -m pip install .` and run `python examples/sdk_offline.py`.
 The SDK adds a planning and I/O layer over the v0.2 codec. This branch is independent of the public release instructions below.

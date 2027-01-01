@@ -1,6 +1,8 @@
-# FugueQuant SDK 0.1 使用指南
+# FugueQuant SDK 0.2 使用指南
 
 相关接口见 [Transformers](SDK-TRANSFORMERS.md)、[lm-evaluation-harness](SDK-LM-EVAL.md)、[S3](SDK-S3.md)、[ONNX](SDK-ONNX.md) 和 [C/C++ 接口](SDK-ABI.md)。可选依赖按需安装。
+
+新增 [科学数组](SDK-SCIENCE.md)、[GGUF](SDK-GGUF.md)、[llama.cpp 压缩态计算](../integrations/llama-smoke/README.md)、[PyTorch、vLLM 和 SGLang](SDK-ENGINES.md)。各项测试使用的输入及限制见[完整验收记录](SDK-INTEGRATIONS.md)。
 
 在有多少空间这个问题上，先做一次规划就够了。是否值得这样压缩，还要看你的任务如何使用这些权重。
 

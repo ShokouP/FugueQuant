@@ -112,7 +112,7 @@ def create_lm(pretrained, *, config, tokenizer, **kwargs):
 
 def main():
     """Register the adapter and forward explicit evaluation arguments to the harness."""
-    if len(sys.argv) == 1 or sys.argv[1:] in (["--help"], ["-h"]):
+    if len(sys.argv) == 1 or sys.argv[1:] in (["--help"], ["-h"], ["run"]):
         print(
             "Usage: python -m fuguequant.lm_eval run --model fuguequant "
             "--model_args pretrained=weights.fq,config=cfg,tokenizer=tok "
