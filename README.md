@@ -1,5 +1,10 @@
 # FugueQuant
 
+**SDK branch** · [Quick start and limits](docs/SDK.zh-CN.md) · [Offline example](examples/sdk_offline.py) · [Budget and inverse queries](docs/SDK-PLANNER.md) · [Hub](docs/SDK-HUB.md) · [Safetensors](docs/SDK-SAFETENSORS.md)
+
+Install this checkout with `python -m pip install .` and run `python examples/sdk_offline.py`.
+The SDK adds a planning and I/O layer over the v0.2 codec. This branch is independent of the public release instructions below.
+
 [中文](README.zh-CN.md) · [Hands-on guide](docs/TUTORIAL.md) · [Qwen4-35B-A3B](docs/QWEN4.md) · [File format](docs/FORMAT.md) · [Releases](https://github.com/ShokouP/FugueQuant/releases)
 
 [![FugueQuant · Qwen4-35B-A3B · 12.70 GB of text weights](docs/assets/qwen4-12-70.webp)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import Reader, __version__, pack, plan, unpack
+from . import Reader, __version__, cli, pack, unpack
 from .adapters import load_arrays, save_npz, to_onnx
 
 
@@ -27,7 +27,7 @@ def _demo():
 
 
 def _parser():
-    root = argparse.ArgumentParser(prog="fq", description="Local CPU weight codec")
+    root = argparse.ArgumentParser(prog="fq", description="FugueQuant CPU weight codec and SDK")
     root.add_argument("--version", action="version", version=__version__)
     sub = root.add_subparsers(dest="action", required=True)
     demo = sub.add_parser("demo", help="create a toy NPZ, encode and verify a new archive")
@@ -37,7 +37,10 @@ def _parser():
         ("pack", "compress a weight file"),
     ]:
         p = sub.add_parser(command, help=help_text)
-        p.add_argument("input", type=Path, help="local .npz, .safetensors or .onnx")
+        if command == "plan":
+            p.add_argument("input", help="checkpoint, public model ID, .npy, .npz, .onnx or .fq")
+        else:
+            p.add_argument("input", type=Path, help="local .npz, .safetensors or .onnx")
         if command == "pack":
             p.add_argument("output", type=Path, help="new .fq file")
         limit = p.add_mutually_exclusive_group()
@@ -48,13 +51,17 @@ def _parser():
         p.add_argument("--fields", type=int, help="optional second limit on the number of fields")
         p.add_argument("--profile", choices=["standard", "qm41"], default="standard")
         p.add_argument("--roles", type=Path, help="JSON object of explicit tensor roles")
+        if command == "plan":
+            cli.extend_plan(p, limit)
     for cmd, help_text in [
         ("inspect", "check the directory and show costs"),
         ("verify", "read and decode every packet"),
         ("unpack", "restore weights to NPZ, safetensors or a supplied ONNX graph"),
     ]:
         p = sub.add_parser(cmd, help=help_text)
-        p.add_argument("input", type=Path)
+        p.add_argument("input", type=Path if cmd == "unpack" else str)
+        if cmd != "unpack":
+            cli._network(p)
         p.add_argument("--sha256", help="trusted SHA-256 of the entire archive")
         if cmd == "inspect":
             p.add_argument(
@@ -71,6 +78,7 @@ def _parser():
                 help="NPZ only: restore original dtypes, BF16 as uint16 bits",
             )
             p.add_argument("--graph", type=Path, help="local original graph for .onnx output")
+    cli.add_commands(sub)
     return root
 
 
@@ -130,43 +138,27 @@ def _run(a):
             r.verify()
             save_npz(r.state(), a.directory / "restored.npz")
         return dict(receipt, verified=True)
-    if a.action in ("pack", "plan"):
+    if a.action == "pack":
         arrays = load_arrays(a.input)
         roles = json.loads(a.roles.read_text(encoding="utf-8-sig")) if a.roles else {}
         if not isinstance(roles, dict):
             raise ValueError("roles must be a JSON object")
         cap = a.cap if a.bpw is None else _cap(a.bpw, sum(t.size for t in arrays.values()))
-        if a.action == "plan":
-            return plan(arrays, roles=roles, profile=a.profile).receipt(cap, a.fields)
         return pack(arrays, a.output, cap=cap, field_cap=a.fields, roles=roles, profile=a.profile)
     if a.action == "unpack":
         return _export(a)
-    with Reader(a.input, expected_sha256=a.sha256) as r:
-        if a.action == "verify":
-            return dict(r.verify(), verified=True)
-        info = r.layout.receipt(step=r.step)
-        if a.verbose:
-            info["arrays"] = {
-                k: {
-                    "dtype": dt,
-                    "shape": shape,
-                    "role": d,
-                    "runs": [run._asdict() for run in r.runs[k]],
-                }
-                for k, (dt, shape, d) in r.layout.by.items()
-            }
-        return info
+    return cli.run(a, _cap)
 
 
 def main(argv=None):
     a = _parser().parse_args(argv)
     try:
         result = _run(a)
-    except (ValueError, OSError, ArithmeticError, ImportError, zipfile.BadZipFile) as exc:
+    except (ValueError, KeyError, OSError, ArithmeticError, ImportError, zipfile.BadZipFile) as exc:
         print(f"fq: {exc}", file=sys.stderr)
         return 2
     print(json.dumps(result, indent=2, sort_keys=True, allow_nan=False))
-    return 0
+    return 0 if result.get("feasible", True) else 2
 
 
 if __name__ == "__main__":

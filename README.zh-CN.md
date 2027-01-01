@@ -1,5 +1,9 @@
 # FugueQuant（赋格量化）
 
+**SDK 工程分支** · [安装与示例](docs/SDK.zh-CN.md) · [离线自检](examples/sdk_offline.py) · [实测与适用范围](docs/SDK-ACCEPTANCE.md)
+
+在本目录运行 `python -m pip install .`，然后运行 `python examples/sdk_offline.py`。SDK 沿用 v0.2 编码器。下文保留原版发布说明。
+
 [English](README.md) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md) · [格式规范](docs/FORMAT.md) · [版本下载](https://github.com/ShokouP/FugueQuant/releases)
 
 [![FugueQuant · Qwen4-35B-A3B · 12.70 GB 文字侧权重](docs/assets/qwen4-12-70.webp)](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)
