@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fuguequant"
-version = "0.3.0"
+version = "0.4.0"
 description = "Byte-budgeted weight coding, compressed matrix products and scientific field archives"
 readme = "README.md"
 requires-python = ">=3.10"
@@ -15,8 +15,8 @@ dependencies = ["numpy>=1.26,<3"]
 keywords = ["compression","quantization","inference","cpu","weights","scientific-data"]
 
 [project.urls]
-Source = "https://github.com/ShokouP/FugueQuant/tree/v0.3.0"
-Tutorial = "https://github.com/ShokouP/FugueQuant/blob/v0.3.0/docs/TUTORIAL.md"
+Source = "https://github.com/ShokouP/FugueQuant/tree/v0.4.0"
+Tutorial = "https://github.com/ShokouP/FugueQuant/blob/v0.4.0/docs/TUTORIAL.md"
 Issues = "https://github.com/ShokouP/FugueQuant/issues"
 
 [project.optional-dependencies]

@@ -22,7 +22,7 @@ from .torch import load_into, load_state_dict
 from .transformers import from_pretrained
 from .verify import inspect, verify
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 __sdk_version__ = "0.2"
 __all__ = [
     "ArchiveReader",

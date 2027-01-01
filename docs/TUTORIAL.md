@@ -7,14 +7,14 @@
 Use a fresh checkout with Python 3.10+. Commands below run from its root. If Python is named `python3` on your machine, use that name throughout.
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
+git clone --branch v0.4.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
 cd FugueQuant
 python -m pip install .
 python -m fuguequant --version
 python -m fuguequant demo work
 ```
 
-The demo creates a new `work` directory with original arrays in `weights.npz`, encoded weights in `weights.fq` and reconstructed arrays in `restored.npz`. Choose a new output name when repeating a command. The default build requires only NumPy. A [release wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0) is another way to install it.
+The demo creates a new `work` directory with original arrays in `weights.npz`, encoded weights in `weights.fq` and reconstructed arrays in `restored.npz`. Choose a new output name when repeating a command. The default build requires only NumPy. A [release wheel](https://github.com/ShokouP/FugueQuant/releases/tag/v0.4.0) is another way to install it.
 
 ## 2. Choose a budget
 

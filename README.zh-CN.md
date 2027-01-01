@@ -1,11 +1,12 @@
 # FugueQuant（赋格量化）
 
-[English](README.md) · [下载 v0.3.0](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0) · [第一次运行](#第一次运行) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [格式规范](docs/FORMAT.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md)
+[English](README.md) · [下载 v0.4.0](https://github.com/ShokouP/FugueQuant/releases/tag/v0.4.0) · [第一次运行](#第一次运行) · [中文流程教程](docs/TUTORIAL.zh-CN.md) · [格式规范](docs/FORMAT.md) · [Qwen4 大模型操作](docs/QWEN4.zh-CN.md)
 
-**按预算写文件，按位置读权重，在解码后的数据上检查应用关心的量。** v0.3.0 将原有编解码器、SDK、CPU 压缩域矩阵运算与 `fqsci` 合入一个安装包，保留 v0.2 的标准封包格式。新接口请从 [v0.3.0 标签](https://github.com/ShokouP/FugueQuant/tree/v0.3.0) 获取。默认分支保留原有接口。
+**按预算写文件，按位置读数据，再核对关心的量。** v0.4.0 增加科学查询和 CPU 批处理。原有权重编码器、字节规划和文件格式保持不变。新接口请从 [v0.4.0 标签](https://github.com/ShokouP/FugueQuant/tree/v0.4.0) 获取。默认分支保留原有版本。
 
 | 操作 | 安装后运行的离线示例 | 说明 |
 |---|---|---|
+| 计算孔径净通量、谱线红移、梯度与矩阵乘积 | `python examples/observables.py` | [科学查询指南](docs/QUERIES.zh-CN.md) |
 | 查看预算账和下一次升档的位置 | `python examples/sdk_offline.py` | [SDK 中文指南](docs/SDK.zh-CN.md) |
 | 在压缩权重上做矩阵向量乘法、保护异常值、逐层读残差 | `python examples/advanced.py` | [进阶教程](docs/ADVANCED.zh-CN.md) |
 | 调整指定包的增益、给合法邻码打分、按约束回退 | `python examples/refine_archive.py` | [同长修订指南](docs/REFINE.zh-CN.md) |
@@ -20,7 +21,7 @@
 
 <p align="center"><strong><a href="https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4">浏览器里看 1,024 个权重</a> &nbsp; · &nbsp; <a href="https://huggingface.co/Shokou1/Qwen4-35B-A3B-FugueQuant/resolve/ba99582d20da530502116fa275285b6fdfcdcc92/qwen4-35b-a3b-12.70GB.fq?download=true">下载 12.70 GB 权重</a> &nbsp; · &nbsp; <a href="docs/QWEN4.zh-CN.md">按需读取张量</a></strong></p>
 
-**先看一个专家的前两行。** 打开[双语体验页](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)，点选热力图，就能查看 Qwen4 的 1,024 个权重、对应编号和共享增益。想自己复现，可以运行 [Colab 笔记本](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/v0.3.0/examples/qwen4_preview.ipynb)或 [Python 脚本](examples/qwen4_preview.py)。两者都只请求 258 字节的模型数据，无需显卡。
+**先看一个专家的前两行。** 打开[双语体验页](https://huggingface.co/spaces/Shokou1/FugueQuant-Qwen4)，点选热力图，就能查看 Qwen4 的 1,024 个权重、对应编号和共享增益。想自己复现，可以运行 [Colab 笔记本](https://colab.research.google.com/github/ShokouP/FugueQuant/blob/v0.4.0/examples/qwen4_preview.ipynb)或 [Python 脚本](examples/qwen4_preview.py)。两者都只请求 258 字节的模型数据，无需显卡。
 
 **给定字节上限，直接压缩模型权重。** FugueQuant（FQ）先核算文件目录、原样保存的张量、编号、共享增益和末尾不完整的包，再决定每组精度。编码过程不需要校准样本、原模型前向传播或训练。
 
@@ -28,10 +29,10 @@
 
 ## 第一次运行
 
-安装 Python 3.10 或更新版本，执行下面的命令。也可以从 [发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.3.0) 下载 wheel 安装。
+安装 Python 3.10 或更新版本，执行下面的命令。也可以从 [发布页](https://github.com/ShokouP/FugueQuant/releases/tag/v0.4.0) 下载 wheel 安装。
 
 ```sh
-git clone --branch v0.3.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
+git clone --branch v0.4.0 --depth 1 https://github.com/ShokouP/FugueQuant.git
 cd FugueQuant
 python -m pip install .
 python -m fuguequant demo work
